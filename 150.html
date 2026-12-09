@@ -1,0 +1,982 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>بنك الأسئلة التفاعلي الشامل — المهارات الحياتية (150 سؤال)</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', 'Tahoma', 'Arial', system-ui, -apple-system, sans-serif;
+      background: linear-gradient(135deg, #f5f3ff 0%, #eef2ff 50%, #fdf2f8 100%);
+      min-height: 100vh;
+    }
+
+    @keyframes heartPop {
+      0% { transform: scale(0.3) rotate(-10deg); opacity: 0; }
+      45% { transform: scale(1.25) rotate(6deg); opacity: 1; }
+      70% { transform: scale(0.95) rotate(-3deg); opacity: 1; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+
+    @keyframes angryShake {
+      0%, 100% { transform: translateX(0) scale(1); }
+      15% { transform: translateX(-10px) rotate(-6deg) scale(1.12); }
+      30% { transform: translateX(10px) rotate(6deg) scale(1.12); }
+      45% { transform: translateX(-8px) rotate(-4deg) scale(1.08); }
+      60% { transform: translateX(8px) rotate(4deg) scale(1.08); }
+      75% { transform: translateX(-4px) rotate(-2deg) scale(1.04); }
+    }
+
+    @keyframes floatUp {
+      0% { transform: translateY(0) scale(0.7); opacity: 1; }
+      100% { transform: translateY(-160px) scale(1.5); opacity: 0; }
+    }
+
+    @keyframes fadeSlideIn {
+      0% { opacity: 0; transform: translateY(12px); }
+      100% { opacity: 1; transform: translateY(0); }
+    }
+
+    .anim-heart-pop { animation: heartPop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) forwards; }
+    .anim-angry-shake { animation: angryShake 0.55s ease-in-out forwards; }
+    .anim-card-in { animation: fadeSlideIn 0.28s ease-out forwards; }
+
+    .floating-particle {
+      position: fixed;
+      pointer-events: none;
+      z-index: 60;
+      font-size: 2rem;
+      animation: floatUp 1.15s ease-out forwards;
+      user-select: none;
+    }
+
+    .opt-btn {
+      transition: all 0.18s ease;
+    }
+    .opt-btn:hover:not(:disabled) {
+      transform: translateY(-1px);
+    }
+
+    /* Custom subtle scrollbar */
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 99px; }
+    ::-webkit-scrollbar-thumb { background: #c7d2fe; border-radius: 99px; }
+    ::-webkit-scrollbar-thumb:hover { background: #818cf8; }
+  </style>
+</head>
+<body class="text-slate-800 antialiased">
+
+  <!-- Reaction Toast / Burst Overlay -->
+  <div id="burstOverlay" class="fixed inset-0 pointer-events-none z-50 flex items-center justify-center hidden">
+    <div id="burstEmoji" class="text-8xl sm:text-9xl drop-shadow-2xl select-none"></div>
+  </div>
+
+  <!-- Top Navigation & Live Scoreboard -->
+  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-indigo-100 shadow-sm">
+    <div class="max-w-4xl mx-auto px-3 sm:px-5 py-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-600 to-purple-600 text-white flex items-center justify-center text-xl shadow-md">
+            📚
+          </div>
+          <div>
+            <h1 class="text-base sm:text-lg font-extrabold text-slate-900 leading-tight">
+              بنك المهارات الحياتية التفاعلي
+            </h1>
+            <p class="text-xs text-slate-500">150 سؤال شامل (حفظي + سيناريو) • صفحة بصفحة</p>
+          </div>
+        </div>
+
+        <!-- Live Stats Pills -->
+        <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+          <div class="flex items-center gap-1.5 bg-rose-50 border border-rose-200 text-rose-700 px-2.5 py-1 rounded-full text-xs sm:text-sm font-bold" title="الإجابات الصحيحة (القلوب)">
+            <span>❤️</span>
+            <span id="statHearts">0</span>
+          </div>
+          <div class="flex items-center gap-1.5 bg-amber-50 border border-amber-200 text-amber-800 px-2.5 py-1 rounded-full text-xs sm:text-sm font-bold" title="الإجابات الخاطئة (الوجوه الغاضبة)">
+            <span>😠</span>
+            <span id="statAngry">0</span>
+          </div>
+          <div class="hidden sm:flex items-center gap-1 bg-indigo-50 border border-indigo-200 text-indigo-700 px-2.5 py-1 rounded-full text-xs sm:text-sm font-bold" title="سلسلة الإجابات الصحيحة المتتالية">
+            <span>🔥</span>
+            <span id="statStreak">0</span>
+          </div>
+          <button id="btnSound" type="button" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center text-base transition" title="تشغيل/كتم الصوت">
+            🔊
+          </button>
+          <button id="btnMap" type="button" class="px-3 py-1.5 rounded-full bg-indigo-600 hover:bg-indigo-700 text-white text-xs sm:text-sm font-bold shadow-sm transition flex items-center gap-1">
+            <span>🗺️</span>
+            <span class="hidden sm:inline">الصفحات</span>
+          </button>
+          <button id="btnResults" type="button" class="px-3 py-1.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-bold shadow-sm transition flex items-center gap-1">
+            <span>🏆</span>
+            <span class="hidden sm:inline">النتيجة</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Progress Bar -->
+      <div class="mt-2.5">
+        <div class="flex items-center justify-between text-xs text-slate-500 mb-1">
+          <span id="progressLabel">تمت الإجابة على 0 من 150 سؤال</span>
+          <span id="progressPct" class="font-bold text-indigo-600">0%</span>
+        </div>
+        <div class="w-full h-2 bg-slate-200/80 rounded-full overflow-hidden">
+          <div id="progressBar" class="h-full bg-gradient-to-l from-indigo-600 via-purple-500 to-rose-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="max-w-4xl mx-auto px-3 sm:px-5 py-4 sm:py-6">
+
+    <!-- Filters & Controls Bar -->
+    <section class="bg-white/90 backdrop-blur rounded-2xl border border-indigo-100 shadow-sm p-3 sm:p-4 mb-4">
+      <div class="flex flex-col gap-2.5">
+        <!-- Chapter Tabs -->
+        <div class="flex items-center gap-1.5 overflow-x-auto pb-1" id="chapterFilters">
+          <button type="button" data-ch="all" class="ch-tab shrink-0 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition bg-indigo-600 text-white shadow-sm">
+            الكل (150)
+          </button>
+          <button type="button" data-ch="1" class="ch-tab shrink-0 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition bg-slate-100 text-slate-700 hover:bg-indigo-50">
+            الفصل 1: المهارات الحياتية (50)
+          </button>
+          <button type="button" data-ch="2" class="ch-tab shrink-0 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition bg-slate-100 text-slate-700 hover:bg-indigo-50">
+            الفصل 2: التفكير الابتكاري (50)
+          </button>
+          <button type="button" data-ch="3" class="ch-tab shrink-0 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition bg-slate-100 text-slate-700 hover:bg-indigo-50">
+            الفصل 3: التفكير الناقد (50)
+          </button>
+        </div>
+
+        <!-- Type & Utility Row -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+          <div class="flex items-center gap-1.5 flex-wrap" id="typeFilters">
+            <button type="button" data-type="all" class="type-pill px-2.5 py-1 rounded-lg text-xs font-bold transition bg-slate-800 text-white">
+              كل الأنواع
+            </button>
+            <button type="button" data-type="حفظي" class="type-pill px-2.5 py-1 rounded-lg text-xs font-bold transition bg-slate-100 text-slate-700 hover:bg-slate-200">
+              🧠 حفظي
+            </button>
+            <button type="button" data-type="سيناريو" class="type-pill px-2.5 py-1 rounded-lg text-xs font-bold transition bg-slate-100 text-slate-700 hover:bg-slate-200">
+              🎭 سيناريو
+            </button>
+            <button type="button" data-type="wrong" class="type-pill px-2.5 py-1 rounded-lg text-xs font-bold transition bg-slate-100 text-slate-700 hover:bg-rose-100">
+              😠 أخطائي فقط
+            </button>
+            <button type="button" data-type="unanswered" class="type-pill px-2.5 py-1 rounded-lg text-xs font-bold transition bg-slate-100 text-slate-700 hover:bg-slate-200">
+              ⏳ لم تُجب بعد
+            </button>
+          </div>
+
+          <div class="flex items-center gap-1.5">
+            <button id="btnShuffle" type="button" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-purple-50 text-purple-700 hover:bg-purple-100 border border-purple-200 transition">
+              🔀 خلط الأسئلة
+            </button>
+            <button id="btnReset" type="button" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-rose-50 text-rose-700 hover:bg-rose-100 border border-rose-200 transition">
+              🔄 إعادة الاختبار
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quiz View (Page-by-Page) -->
+    <section id="quizView">
+      <!-- Empty Filter State -->
+      <div id="emptyState" class="hidden bg-white rounded-3xl border border-indigo-100 shadow-lg p-8 text-center">
+        <div class="text-5xl mb-3">🎉</div>
+        <h2 class="text-xl font-extrabold text-slate-900 mb-2">لا توجد أسئلة مطابقة لهذا الفلتر حالياً!</h2>
+        <p class="text-sm text-slate-600 mb-5">جرّب اختيار «الكل» لعرض جميع الأسئلة المتاحة.</p>
+        <button id="btnClearFilters" type="button" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow transition">
+          عرض جميع الأسئلة (150)
+        </button>
+      </div>
+
+      <!-- Active Question Page Card -->
+      <article id="questionCard" class="bg-white rounded-3xl border border-indigo-100 shadow-xl overflow-hidden anim-card-in">
+        <!-- Card Top Metadata Strip -->
+        <div class="bg-gradient-to-l from-indigo-50 via-white to-purple-50 px-4 sm:px-6 py-3.5 border-b border-indigo-100 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span id="qPageBadge" class="px-3 py-1 rounded-full bg-indigo-600 text-white text-xs sm:text-sm font-extrabold shadow-sm">
+              صفحة 1 / 150
+            </span>
+            <span id="qChapterBadge" class="px-2.5 py-1 rounded-full bg-indigo-100 text-indigo-800 text-xs font-bold">
+              الفصل الأول
+            </span>
+            <span id="qTypeBadge" class="px-2.5 py-1 rounded-full text-xs font-bold">
+              🧠 حفظي
+            </span>
+          </div>
+          <span id="qRefBadge" class="text-xs font-semibold text-slate-500 bg-white px-2.5 py-1 rounded-lg border border-slate-200">
+            📖 ص 22-25
+          </span>
+        </div>
+
+        <!-- Question Body -->
+        <div class="p-4 sm:p-7">
+          <h2 id="qText" class="text-lg sm:text-xl font-extrabold text-slate-900 leading-relaxed mb-6">
+            جاري تحميل السؤال...
+          </h2>
+
+          <!-- Options List -->
+          <div id="optionsContainer" class="grid grid-cols-1 gap-3"></div>
+
+          <!-- Immediate Reaction & Explanation Panel -->
+          <div id="feedbackBox" class="hidden mt-6 rounded-2xl p-4 sm:p-5 border-2 transition-all">
+            <div class="flex items-start gap-3.5">
+              <div id="feedbackEmoji" class="text-4xl sm:text-5xl shrink-0 select-none"></div>
+              <div class="flex-1 min-w-0">
+                <h3 id="feedbackTitle" class="text-base sm:text-lg font-extrabold mb-1"></h3>
+                <p id="feedbackExp" class="text-sm text-slate-700 leading-relaxed"></p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Page-by-Page Footer Navigation -->
+        <div class="bg-slate-50 px-4 sm:px-6 py-4 border-t border-slate-200/80 flex flex-wrap items-center justify-between gap-3">
+          <button id="btnPrev" type="button" class="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 font-bold text-sm shadow-sm transition disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1.5">
+            <span>➜</span>
+            <span>السابق</span>
+          </button>
+
+          <!-- Direct Page Jump -->
+          <div class="flex items-center gap-2 text-xs sm:text-sm font-bold text-slate-600">
+            <span>اذهب لصفحة:</span>
+            <input id="jumpInput" type="number" min="1" max="150" class="w-16 text-center py-1.5 px-2 rounded-xl border border-slate-300 bg-white font-extrabold text-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-400" />
+            <span id="jumpTotal">/ 150</span>
+          </div>
+
+          <button id="btnNext" type="button" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow-md transition disabled:opacity-40 disabled:cursor-not-allowed flex items-center gap-1.5">
+            <span>التالي</span>
+            <span>⬅</span>
+          </button>
+        </div>
+      </article>
+
+      <!-- Keyboard Hint -->
+      <p class="text-center text-xs text-slate-400 mt-3 hidden sm:block">
+        تلميح: يمكنك استخدام الأرقام <kbd class="px-1.5 py-0.5 bg-white border rounded">1</kbd>-<kbd class="px-1.5 py-0.5 bg-white border rounded">4</kbd> للاختيار، والأسهم <kbd class="px-1.5 py-0.5 bg-white border rounded">←</kbd> <kbd class="px-1.5 py-0.5 bg-white border rounded">→</kbd> للتنقل بين الصفحات.
+      </p>
+    </section>
+
+    <!-- Final Results View -->
+    <section id="resultsView" class="hidden bg-white rounded-3xl border border-indigo-100 shadow-xl p-5 sm:p-8 anim-card-in">
+      <div class="text-center mb-6">
+        <div id="resHeroEmoji" class="text-6xl sm:text-7xl mb-3">🏆</div>
+        <h2 class="text-2xl sm:text-3xl font-extrabold text-slate-900 mb-1">تقرير أدائك الشامل</h2>
+        <p id="resSubtitle" class="text-sm sm:text-base text-slate-600"></p>
+      </div>
+
+      <!-- Summary Cards -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-6">
+        <div class="bg-rose-50 border border-rose-200 rounded-2xl p-4 text-center">
+          <div class="text-2xl mb-1">❤️</div>
+          <div id="resHearts" class="text-2xl font-extrabold text-rose-700">0</div>
+          <div class="text-xs font-bold text-rose-600">إجابات صحيحة</div>
+        </div>
+        <div class="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-center">
+          <div class="text-2xl mb-1">😠</div>
+          <div id="resAngry" class="text-2xl font-extrabold text-amber-800">0</div>
+          <div class="text-xs font-bold text-amber-700">إجابات خاطئة</div>
+        </div>
+        <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 text-center">
+          <div class="text-2xl mb-1">⏳</div>
+          <div id="resUnanswered" class="text-2xl font-extrabold text-slate-700">150</div>
+          <div class="text-xs font-bold text-slate-500">لم يُجب عنها</div>
+        </div>
+        <div class="bg-indigo-50 border border-indigo-200 rounded-2xl p-4 text-center">
+          <div class="text-2xl mb-1">🎯</div>
+          <div id="resPercent" class="text-2xl font-extrabold text-indigo-700">0%</div>
+          <div class="text-xs font-bold text-indigo-600">نسبة الدقة</div>
+        </div>
+      </div>
+
+      <!-- Breakdown by Chapter & Type -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+        <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200">
+          <h3 class="text-sm font-extrabold text-slate-800 mb-3">📊 الأداء حسب الفصول</h3>
+          <div id="resChapterBreakdown" class="space-y-3 text-sm"></div>
+        </div>
+        <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200">
+          <h3 class="text-sm font-extrabold text-slate-800 mb-3">🎭 الأداء حسب نوع السؤال</h3>
+          <div id="resTypeBreakdown" class="space-y-3 text-sm"></div>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="flex flex-wrap items-center justify-center gap-3">
+        <button id="btnBackToQuiz" type="button" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm shadow transition">
+          📖 العودة للأسئلة
+        </button>
+        <button id="btnReviewWrong" type="button" class="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm shadow transition">
+          😠 مراجعة الأخطاء فقط
+        </button>
+        <button id="btnResetFromResults" type="button" class="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm shadow transition">
+          🔄 بدء اختبار جديد
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Question Navigator Map Modal -->
+  <div id="mapModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+    <div class="bg-white rounded-3xl shadow-2xl border border-indigo-100 w-full max-w-3xl max-h-[85vh] flex flex-col overflow-hidden">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <div>
+          <h3 class="text-lg font-extrabold text-slate-900">🗺️ خريطة الصفحات والأسئلة</h3>
+          <p class="text-xs text-slate-500">اضغط على أي رقم صفحة للانتقال مباشرةً</p>
+        </div>
+        <button id="btnCloseMap" type="button" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-lg flex items-center justify-center">
+          ✕
+        </button>
+      </div>
+      <div class="px-5 py-2.5 bg-slate-50 border-b border-slate-100 flex flex-wrap gap-3 text-xs font-bold text-slate-600">
+        <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-emerald-500 inline-block"></span> صحيح ❤️</span>
+        <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-rose-500 inline-block"></span> خطأ 😠</span>
+        <span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-white border border-slate-300 inline-block"></span> لم يُجب</span>
+        <span class="flex items-center gap-1"><span class="w-3 h-3 rounded ring-2 ring-indigo-600 bg-indigo-100 inline-block"></span> الصفحة الحالية</span>
+      </div>
+      <div id="mapGrid" class="p-4 sm:p-5 overflow-y-auto grid grid-cols-5 sm:grid-cols-10 gap-2"></div>
+    </div>
+  </div>
+
+  <!-- In-Page Reset Confirmation Modal (No confirm()!) -->
+  <div id="resetModal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl shadow-2xl border border-rose-100 w-full max-w-md p-6 text-center">
+      <div class="text-5xl mb-3">🔄</div>
+      <h3 class="text-xl font-extrabold text-slate-900 mb-2">إعادة الاختبار من الصفر؟</h3>
+      <p class="text-sm text-slate-600 mb-6">سيتم مسح جميع إجاباتك المسجلة والقلوب والوجوه الغاضبة والبدء من الصفحة الأولى.</p>
+      <div class="flex items-center justify-center gap-3">
+        <button id="btnCancelReset" type="button" class="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm transition">
+          إلغاء
+        </button>
+        <button id="btnConfirmReset" type="button" class="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm shadow transition">
+          نعم، أعد الاختبار
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const QUESTIONS = [{"id": 1, "ch": 1, "type": "حفظي", "ref": "ص 22-25", "q": "ما الجهة التي عرّفت المهارات الحياتية عام 1993 بأنها «قدرات الفرد على السلوك الإيجابي والتكيّف للتعامل بفعالية مع متطلبات الحياة اليومية وتحدياتها»؟", "opts": ["الباحثة كوثر كوجك", "جابر عبد الحميد", "منظمة الصحة العالمية", "منظمة اليونسكو"], "ans": 2, "exp": "عرّفت منظمة الصحة العالمية (1993) المهارات الحياتية بأنها قدرات الفرد على السلوك الإيجابي والتكيّف للتعامل بفعالية مع متطلبات الحياة اليومية وتحدياتها."}, {"id": 2, "ch": 1, "type": "حفظي", "ref": "ص 22-25", "q": "وفق تعريف المؤلف، فإن المهارات الحياتية ضرورية لبناء الشخصية بصورة متكاملة من الجوانب:", "opts": ["البدنية والعقلية والاجتماعية والروحية", "العاطفية والمهنية فقط", "اللغوية والرياضية والبدنية فقط", "المالية والأكاديمية والسياسية فقط"], "ans": 0, "exp": "يرى المؤلف أن المهارات الحياتية ضرورية لبناء الشخصية بصورة متكاملة بدنياً وعقلياً واجتماعياً وروحياً."}, {"id": 3, "ch": 1, "type": "حفظي", "ref": "ص 28", "q": "صنّفت الباحثة كوثر كوجك (2000) المهارات الحياتية في كم مجال رئيسي؟", "opts": ["مجالين رئيسيين", "ثلاثة مجالات رئيسية", "أربعة مجالات رئيسية", "خمسة مجالات رئيسية"], "ans": 1, "exp": "صنّفت كوثر كوجك (2000) المهارات الحياتية في ثلاثة مجالات رئيسية: الانفعالية، والاجتماعية، والعقلية."}, {"id": 4, "ch": 1, "type": "حفظي", "ref": "ص 28", "q": "أيٌّ مما يلي يُعد من «المهارات الانفعالية» وفق تصنيف كوثر كوجك (2000)؟", "opts": ["القدرة على التفاوض وتكوين العلاقات", "سعة الصدر والتسامح وتحمل الضغوط", "أداء الأعمال المنزلية والأسرية", "معرفة أفضل طرق استخدام الموارد"], "ans": 1, "exp": "تشمل المهارات الانفعالية عند كوثر كوجك: ضبط المشاعر، التحكم في الانفعالات، سعة الصدر والتسامح، تحمل الضغوط، قوة الإرادة والتكيف، تقدير مشاعر الآخرين، ومواكبة التغيير."}, {"id": 5, "ch": 1, "type": "حفظي", "ref": "ص 28", "q": "إلى أي مجال في تصنيف كوثر كوجك (2000) تنتمي مهارة «تقبل الاختلافات (جنس، لون، دين، ثقافة)»؟", "opts": ["المهارات الاجتماعية", "المهارات الصحية", "المهارات العقلية", "المهارات الانفعالية"], "ans": 0, "exp": "تندرج مهارة تقبل الاختلافات (جنس-لون-دين-ثقافة) ضمن المهارات الاجتماعية في تصنيف كوثر كوجك (2000)."}, {"id": 6, "ch": 1, "type": "حفظي", "ref": "ص 28", "q": "إلى أي مجال في تصنيف كوثر كوجك (2000) تنتمي مهارة «احترام الذات» و«تحمل المسؤولية»؟", "opts": ["المهارات الانفعالية", "المهارات العقلية", "المهارات الاجتماعية", "المهارات الروحية"], "ans": 2, "exp": "صنّفت كوثر كوجك (2000) كلاً من تحمل المسؤولية واحترام الذات ضمن المهارات الاجتماعية."}, {"id": 7, "ch": 1, "type": "حفظي", "ref": "ص 28", "q": "أي من المهارات التالية تقع ضمن «المهارات العقلية» عند كوثر كوجك (2000)؟", "opts": ["تنمية قوة الإرادة", "التنبؤ بالأحداث وإدراك العلاقات", "تقدير مشاعر الآخرين", "القدرة على التفاوض"], "ans": 1, "exp": "تشمل المهارات العقلية عند كوثر كوجك: التفكير الناقد، استخدام الموارد، التعلم الذاتي، التنبؤ بالأحداث، التخطيط السليم، البحث والتجريب، إدراك العلاقات، والإبداع والابتكار."}, {"id": 8, "ch": 1, "type": "حفظي", "ref": "ص 28-29", "q": "كيف عرض المؤلف المهارات الحياتية الأساسية في شكل (1) ص 28-29؟", "opts": ["على هيئة جدول زمني", "على هيئة معادلة رياضية", "على هيئة هرم متدرج", "على هيئة خارطة ذهنية"], "ans": 3, "exp": "عرض المؤلف المهارات الحياتية الأساسية في شكل (1) على هيئة خارطة ذهنية تتمحور حول المهارات الحياتية."}, {"id": 9, "ch": 1, "type": "حفظي", "ref": "ص 28-29", "q": "أيٌّ من المهارات التالية وردت صراحةً في خارطة المؤلف الذهنية (شكل 1) ولم ترد كمهارة مستقلة في تصنيف كوثر كوجك؟", "opts": ["البحث والتجريب", "التوعية الغذائية والتعامل مع الصحة", "أداء الأعمال المنزلية", "التعلم الذاتي والمستمر"], "ans": 1, "exp": "تضمن شكل (1) للمؤلف 12 مهارة منها: التعامل مع الصحة، والتوعية الغذائية، وإدارة الوقت، وحل المشكلات."}, {"id": 10, "ch": 1, "type": "حفظي", "ref": "ص 29-31", "q": "كم عدد النقاط المطلوبة من قائمة المؤلف حول «أهمية المهارات الحياتية» في ص 31؟", "opts": ["أول 12 نقطة", "أول 7 نقاط", "أول 5 نقاط", "أول 10 نقاط"], "ans": 1, "exp": "المطلوب من أهمية المهارات الحياتية هو أول 7 نقاط من قائمة المؤلف (ص 31)."}, {"id": 11, "ch": 1, "type": "حفظي", "ref": "ص 31", "q": "أيٌّ مما يلي ليس من النقاط السبع الأولى لأهمية المهارات الحياتية لدى المؤلف؟", "opts": ["تحقيق قدر كبير من الاستقلال الذاتي", "إدراك الذات وتحقيق الثقة بالنفس", "التعبير عن المشاعر وتهذيبها", "زيادة الدخل المادي للأسرة مباشرة"], "ans": 3, "exp": "النقاط السبع الأولى هي: إدراك الذات والثقة بالنفس، تحمل المسؤولية، الاستقلال الذاتي، التعبير عن المشاعر وتهذيبها، التحكم الانفعالي، التفاعل الاجتماعي، ومواجهة مشكلات الحياة."}, {"id": 12, "ch": 1, "type": "حفظي", "ref": "ص 32", "q": "من هم الباحثون الذين حددوا خصائص المهارات الحياتية عام (2002) في ص 32؟", "opts": ["جيلفورد وتورانس وروجرز", "كوثر كوجك وجابر عبد الحميد", "فريد عمران، فايز أبو حجر، إيهاب عيسى", "هاشم السامرائي وسليمان عبد الواحد"], "ans": 2, "exp": "وردت خصائص المهارات الحياتية ص 32 وفق فريد عمران، وفايز أبو حجر، وإيهاب عيسى (2002)."}, {"id": 13, "ch": 1, "type": "حفظي", "ref": "ص 32", "q": "الخاصية التي تشير إلى أن المهارات الحياتية تشمل الجوانب المادية وغير المادية لإشباع احتياجات الفرد هي:", "opts": ["الطبيعة التبادلية", "التفاعل الناجح مع الحياة", "التنوع والشمولية", "الاختلاف عبر الأزمنة"], "ans": 2, "exp": "التنوع والشمولية تعني أنها تشمل الجوانب المادية وغير المادية المرتبطة بأساليب إشباع الفرد لاحتياجاته وتفاعله مع الحياة."}, {"id": 14, "ch": 1, "type": "حفظي", "ref": "ص 32", "q": "تُوصَف المهارة الحياتية بأنها «عملية فيزيائية عقلية عاطفية» لأنها:", "opts": ["لا تتأثر بالمجتمع أو الزمن", "تقتصر على الجوانب البدنية فقط", "تتطلب قدراً من التدريب والاستخدام والمعرفة ويمكن استخدامها بمواقف متعددة", "تولد بالفطرة ولا تحتاج لتدريب"], "ans": 2, "exp": "كونها عملية فيزيائية عقلية عاطفية يعني أنها تتطلب قدراً من التدريب والاستخدام، وتتطلب معرفة، ويمكن استخدامها بمواقف متعددة."}, {"id": 15, "ch": 1, "type": "حفظي", "ref": "ص 33", "q": "في العوامل المؤثرة في اكتساب المهارة (ص 33)، ما العامل الذي «يجعل الفرد يرصد المهارة»؟", "opts": ["التعليمات", "تتابع الإثابة", "العلاقات المدعمة", "نماذج التقويم"], "ans": 2, "exp": "العلاقات المدعمة تجعل الفرد يرصد المهارة، بينما نماذج التقويم تتأثر بها قوة المهارة."}, {"id": 16, "ch": 1, "type": "حفظي", "ref": "ص 33", "q": "في العوامل المؤثرة في اكتساب المهارة، أي عامل يرتبط مباشرة بأن «الاعتماد على الآخرين يعيق الاكتساب»؟", "opts": ["إتاحة الفرصة", "تتابع الإثابة", "التعليمات", "التفاعل مع الأقران"], "ans": 0, "exp": "عامل «إتاحة الفرصة» يشير إلى أن إتاحة الفرصة للفرد ضرورية، وأن الاعتماد على الآخرين يعيق اكتساب المهارة."}, {"id": 17, "ch": 1, "type": "حفظي", "ref": "ص 33", "q": "أي العوامل المؤثرة في اكتساب المهارة تكون «مكتسبة غالباً من البيت»؟", "opts": ["نماذج التقويم", "التعليمات", "التفاعل مع الأقران", "العلاقات المدعمة"], "ans": 1, "exp": "التعليمات هي العامل الذي يكون مكتسباً غالباً من البيت وفق ص 33."}, {"id": 18, "ch": 1, "type": "حفظي", "ref": "ص 35", "q": "ما الخطوة الثانية من خطوات تنمية المهارة عند المؤلف (ص 35)؟", "opts": ["الزيارة البحثية", "التأكد من الاكتساب", "تهيئة وإعداد مواقف التدريب", "نقص المهارة والحاجة إليها"], "ans": 0, "exp": "خطوات المؤلف الأربع بالترتيب: 1. نقص المهارة والحاجة إليها، 2. الزيارة البحثية، 3. تهيئة وإعداد مواقف التدريب، 4. التأكد من الاكتساب."}, {"id": 19, "ch": 1, "type": "حفظي", "ref": "ص 35", "q": "ما الغرض من «الزيارة البحثية» في خطوات تنمية المهارة عند المؤلف؟", "opts": ["نقل أثر المهارة لمواقف مختلفة", "إعداد مواقف التدريب لفترة كافية", "معرفة نقص المهارة فقط", "التأكد من فهم الأفراد لمعنى المهارة وكيف تؤدى"], "ans": 3, "exp": "تهدف الزيارة البحثية إلى التأكد من فهم الأفراد لمعنى المهارة وكيف تؤدى."}, {"id": 20, "ch": 1, "type": "حفظي", "ref": "ص 35", "q": "ما المراحل الثلاث لتنمية المهارة وفق جابر عبد الحميد (1983) بالترتيب الصحيح؟", "opts": ["الإعداد، التحضين، الإشراق", "التخطيط، التنفيذ، المتابعة", "التقديم، الإنماء، التقويم", "المعرفة، السلوك، الوجدان"], "ans": 2, "exp": "حدد جابر عبد الحميد (1983) ثلاث مراحل لتنمية المهارة هي: 1. التقديم، 2. الإنماء، 3. التقويم."}, {"id": 21, "ch": 1, "type": "حفظي", "ref": "ص 36", "q": "أي جانب من جوانب المهارات الحياتية (ص 36) يتعلق بالاتجاهات والقيم ويُعد «من أهم محددات السلوك»؟", "opts": ["الجانب المهاري (السلوكي)", "الجانب الانفعالي (الوجداني)", "الجانب المعرفي", "الجانب البدني"], "ans": 1, "exp": "الجانب الانفعالي (الوجداني) يتعلق بالاتجاهات والقيم، ويُعد من أهم محددات السلوك."}, {"id": 22, "ch": 1, "type": "حفظي", "ref": "ص 36", "q": "يُقصد بـ «الجانب المهاري (السلوكي)» للمهارات الحياتية:", "opts": ["الإلمام بالمعلومات والمفاهيم المتصلة بالمهارة", "كيفية الأداء الفعلي والتطبيق العملي في الواقع", "تنمية الاتجاهات والقيم الإيجابية", "القدرة على الحفظ والتلقين"], "ans": 1, "exp": "الجانب المهاري (السلوكي) يعبر عن كيفية الأداء الفعلي والتطبيق العملي للمهارة في الواقع."}, {"id": 23, "ch": 1, "type": "حفظي", "ref": "ص 36-37", "q": "أيٌّ مما يلي يُعد من اعتبارات دور الأسرة السليمة في تنمية المهارات الحياتية (ص 36-37)؟", "opts": ["توفير الحماية الزائدة للطفل لحمايته من الأخطاء", "تسليم عصا القيادة للابن مع المتابعة", "تجاهل الفروق الفردية بين الإخوة", "المقارنة المستمرة بين الأبناء لرفع التنافس"], "ans": 1, "exp": "من اعتبارات الأسرة: تسليم عصا القيادة للابن مع المتابعة، قبول الفروق الفردية، الحوار، الاستقلالية في التفكير، وإدراك أن الحماية الزائدة تضر بشخصية الطفل."}, {"id": 24, "ch": 1, "type": "حفظي", "ref": "ص 36-37", "q": "أيٌّ من الآتي يُعد من «معيقات وصعوبات» تنمية المهارات الحياتية المذكورة في الكتاب (ص 36-37)؟", "opts": ["كثرة الكتب والمراجع المتخصصة", "اكتظاظ حجرات الدراسة بالمتعلمين", "اهتمام وسائل الإعلام المفرط بالمهارات الحياتية", "مشاركة المتعلمين الواسعة في تصميم الأنشطة"], "ans": 1, "exp": "من المعيقات: اكتظاظ حجرات الدراسة، ندرة الكتب والمراجع، ضآلة دور المتعلمين في تصميم الأنشطة، وعدم إيلاء وسائل الإعلام الأهمية لها."}, {"id": 25, "ch": 1, "type": "حفظي", "ref": "ص 36-37", "q": "في قائمة معيقات تنمية المهارات الحياتية، ما الجانبان المرتبطان بـ «طبيعة المعلم»؟", "opts": ["مؤهله العلمي وتخصصه", "عمره وسنوات خبرته", "حالته الاقتصادية والنفسية", "جنسه ومكان سكنه"], "ans": 2, "exp": "ذكرت المعيقات صراحةً: «طبيعة المعلم وحالته الاقتصادية والنفسية»."}, {"id": 26, "ch": 1, "type": "سيناريو", "ref": "ص 28", "q": "سيناريو: تعرض «سامي» لاستفزاز شديد أثناء نقاش عمل، لكنه تمالك أعصابه وتسامح مع زميله وتكيّف مع ضغط الموقف بهدوء. أي مجال من مجالات كوثر كوجك (2000) يظهر في سلوكه؟", "opts": ["المهارات المعرفية", "المهارات العقلية", "المهارات الاجتماعية", "المهارات الانفعالية"], "ans": 3, "exp": "ضبط المشاعر، التحكم في الانفعالات، سعة الصدر والتسامح، وتحمل الضغوط تقع كلها ضمن المهارات الانفعالية عند كوثر كوجك."}, {"id": 27, "ch": 1, "type": "سيناريو", "ref": "ص 28", "q": "سيناريو: انضمت «لينا» إلى فريق تطوعي يضم أشخاصاً من ثقافات وأديان مختلفة، ونجحت في التفاوض معهم وتوزيع المهام الجماعية بروح المسؤولية. أي مجال عند كوثر كوجك تمارسه؟", "opts": ["المهارات العقلية", "المهارات الانفعالية", "المهارات الحركية", "المهارات الاجتماعية"], "ans": 3, "exp": "تقبل الاختلافات، التفاوض، المشاركة في الأعمال الجماعية، وتحمل المسؤولية هي من المهارات الاجتماعية عند كوثر كوجك."}, {"id": 28, "ch": 1, "type": "سيناريو", "ref": "ص 28", "q": "سيناريو: لاحظ «طارق» أن ميزانيته الشهرية لا تكفي، فبدأ بالتعلم الذاتي حول إدارة الموارد، وحلّل نفقاته وخطط للأشهر القادمة وتنبأ بالمصاريف الطارئة. أي مجال عند كوثر كوجك يطبقه؟", "opts": ["المهارات العقلية", "المهارات الانفعالية", "المهارات الاجتماعية", "المهارات الوجدانية"], "ans": 0, "exp": "معرفة أفضل طرق استخدام الموارد، التعلم الذاتي، التخطيط السليم، والتنبؤ بالأحداث تندرج ضمن المهارات العقلية."}, {"id": 29, "ch": 1, "type": "سيناريو", "ref": "ص 32", "q": "سيناريو: كانت مهارة الكتابة بالريشة ضرورية قبل قرنين، بينما أصبحت اليوم مهارة التعامل مع التكنولوجيا الرقمية أساسية في المجتمعات المتقدمة. أي خاصية للمهارات الحياتية يوضح هذا المثال؟", "opts": ["الطبيعة التبادلية", "الاختلاف عبر المجتمعات والأزمنة", "العملية الفيزيائية", "التنوع والشمولية"], "ans": 1, "exp": "تختلف المهارات الحياتية من مجتمع لآخر تبعاً لطبيعة المجتمع وتقدمه، ومن فترة زمنية لأخرى."}, {"id": 30, "ch": 1, "type": "سيناريو", "ref": "ص 32", "q": "سيناريو: طوّر «عمر» مهارته في التواصل الفعّال فتأثر مجتمعه المحيط بإيجابية، كما أن تفاعله مع هذا المجتمع صقل مهارته بشكل أكبر. ما الخاصية التي يجسدها هذا الموقف؟", "opts": ["الطبيعة التبادلية بين الفرد والمجتمع", "الاختلاف عبر الأزمنة", "التنوع والشمولية", "الجانب المعرفي"], "ans": 0, "exp": "الطبيعة التبادلية تعني اعتماد المهارات على العلاقة التبادلية بين الفرد والمجتمع ودرجة تأثير كل منهما على الآخر."}, {"id": 31, "ch": 1, "type": "سيناريو", "ref": "ص 33", "q": "سيناريو: كلما حاول الطفل «زيد» ربط حذائه أو ترتيب غرفته، يسارع والداه للقيام بذلك نيابةً عنه، فكبر وهو عاجز عن الاعتماد على نفسه. أي عامل مؤثر في اكتساب المهارة تم الإخلال به؟", "opts": ["إتاحة الفرصة", "نماذج التقويم", "التفاعل مع الأقران", "تتابع الإثابة"], "ans": 0, "exp": "عامل «إتاحة الفرصة» يؤكد أن الاعتماد على الآخرين يعيق اكتساب المهارة."}, {"id": 32, "ch": 1, "type": "سيناريو", "ref": "ص 33", "q": "سيناريو: مدرب سباحة يمدح طلابه ويكافئهم معنوياً عقب كل حركة صحيحة يتقنونها مما سرّع اكتسابهم للمهارة. أي عامل مؤثر يطبقه المدرب؟", "opts": ["التعليمات", "إتاحة الفرصة", "تتابع الإثابة", "التفاعل مع الأقران"], "ans": 2, "exp": "تتابع الإثابة يعني أن التشجيع المستمر أساسي لاكتساب المهارة."}, {"id": 33, "ch": 1, "type": "سيناريو", "ref": "ص 33", "q": "سيناريو: يرافق «خالد» مجموعة من الأصدقاء المنضبطين والمبادرين في الجامعة، فاكتسب منهم مهارات تنظيم الوقت والعمل الجماعي، بينما تراجع زميله الذي رافق أصدقاء مهملين. ما العامل المؤثر هنا؟", "opts": ["تتابع الإثابة", "نماذج التقويم", "التعليمات البيتية", "التفاعل مع الأقران"], "ans": 3, "exp": "التفاعل مع الأقران قد يكون مفيداً أو غير مفيد حسب طبيعة هؤلاء الأقران."}, {"id": 34, "ch": 1, "type": "سيناريو", "ref": "ص 35", "q": "سيناريو: قام باحث تربوي بزيارات ميدانية لعدة مدارس وتحدث مع الطلبة فاكتشف وجود ضعف واضح لديهم في مهارة إدارة الوقت. في أي خطوة من خطوات المؤلف لتنمية المهارة يقف الباحث؟", "opts": ["الخطوة الثالثة: تهيئة مواقف التدريب", "الخطوة الثانية: الزيارة البحثية", "الخطوة الأولى: نقص المهارة والحاجة إليها", "الخطوة الرابعة: التأكد من الاكتساب"], "ans": 2, "exp": "الخطوة الأولى (نقص المهارة والحاجة إليها) تتم من خلال الزيارات الميدانية والحديث مع الأفراد."}, {"id": 35, "ch": 1, "type": "سيناريو", "ref": "ص 35", "q": "سيناريو: بعد تدريب الطلبة على مهارة التفاوض داخل الصف، قام المعلم بمراقبة تطبيقهم لهذه المهارة في الملعب وفي النادي الطلابي للتحقق من انتقال الأثر. أي خطوة من خطوات المؤلف هي هذه؟", "opts": ["التأكد من الاكتساب", "تهيئة مواقف التدريب", "الزيارة البحثية", "نقص المهارة والحاجة إليها"], "ans": 0, "exp": "الخطوة الرابعة (التأكد من الاكتساب) تتم عبر ممارسة المهارة في مواقف مختلفة لضمان انتقال الأثر."}, {"id": 36, "ch": 1, "type": "سيناريو", "ref": "ص 35", "q": "سيناريو: قبل بدء التدريب العملي، جلس المشرف مع المتدربين للتأكد من أنهم يفهمون بدقة معنى مهارة «حل المشكلات» وكيف تؤدى خطوة بخطوة. ما اسم هذه الخطوة عند المؤلف؟", "opts": ["الإنماء", "الزيارة البحثية", "التأكد من الاكتساب", "تهيئة مواقف التدريب"], "ans": 1, "exp": "الخطوة الثانية هي «الزيارة البحثية» للتأكد من فهم الأفراد لمعنى المهارة وكيف تؤدى."}, {"id": 37, "ch": 1, "type": "سيناريو", "ref": "ص 36", "q": "سيناريو: يحفظ «أحمد» جميع قواعد وأسس الإسعاف الأولي نظرياً بدقة متناهية، لكنه لم يطبقها عملياً قط ولا يمتلك قناعة بأهميتها. أي جانب من جوانب المهارة يمتلكه أحمد حالياً؟", "opts": ["الجانب المعرفي فقط", "جميع الجوانب الثلاثة", "الجانب الانفعالي الوجداني فقط", "الجانب المهاري السلوكي فقط"], "ans": 0, "exp": "الإلمام بالمعلومات والمفاهيم المتصلة بالمهارة يمثل الجانب المعرفي فقط، بينما التطبيق هو المهاري، والقناعة والقيم هي الوجداني."}, {"id": 38, "ch": 1, "type": "سيناريو", "ref": "ص 36", "q": "سيناريو: «مريم» تدرك أهمية النظافة وتعرف كيف تنظف محيطها، لكنها لا تحافظ على نظافة الحديقة العامة لأنها لا تحمل قيمة الانتماء والاتجاه الإيجابي نحو الملكية العامة. أي جانب ينقصها؟", "opts": ["الجانب الانفعالي (الوجداني)", "الجانب المعرفي", "الجانب الفيزيائي", "الجانب المهاري"], "ans": 0, "exp": "الجانب الانفعالي (الوجداني) يتعلق بالاتجاهات والقيم، وهو من أهم محددات السلوك الفعلي."}, {"id": 39, "ch": 1, "type": "سيناريو", "ref": "ص 36-37", "q": "سيناريو: يطلب الأب من ابنه المراهق تنظيم رحلة العائلة بالكامل وإدارة ميزانيتها بنفسه، مع بقاء الأب قريباً لتقديم التوجيه عند الحاجة. أي اعتبار أسري يطبقه الأب؟", "opts": ["المعاملة غير السوية", "تسليم عصا القيادة للابن مع المتابعة", "التعليمات الصارمة", "الحماية الزائدة"], "ans": 1, "exp": "من أهم اعتبارات الأسرة: تسليم عصا القيادة للابن مع المتابعة لتنمية شخصيته ومسؤوليته."}, {"id": 40, "ch": 1, "type": "سيناريو", "ref": "ص 36-37", "q": "سيناريو: أم تمنع طفلها من اللعب مع أقرانه أو الذهاب إلى البقالة القريبة خوفاً مبالغاً عليه من أي خدش أو خطأ، مما جعله انطوائياً متردداً. ما الخطأ الأسري هنا؟", "opts": ["الحماية الزائدة للطفل", "الحوار والمناقشة", "قبول الفروق الفردية", "تشجيع الاستقلالية في التفكير"], "ans": 0, "exp": "يجب على الأسرة أن تدرك أن الحماية الزائدة للطفل تضر بشخصيته أكثر مما تفيده."}, {"id": 41, "ch": 1, "type": "سيناريو", "ref": "ص 36-37", "q": "سيناريو: أب يسخر من ابنه الصغير لأنه يحب الرسم بدلاً من الرياضيات مثل أخيه الأكبر، ويوبخه بقسوة أمام الضيوف. أي اعتبارين أسريين خالفهما هذا الأب؟", "opts": ["الزيارة البحثية والتأكد من الاكتساب", "إتاحة الفرصة ونماذج التقويم", "الحماية الزائدة وتسليم القيادة", "قبول الفروق الفردية والتخلي عن المعاملة غير السوية"], "ans": 3, "exp": "خالف الأب اعتبار «قبول الفروق الفردية بين الأبناء» واعتبار «التخلي عن المعاملة غير السوية كالقسوة والسخرية»."}, {"id": 42, "ch": 1, "type": "سيناريو", "ref": "ص 36-37", "q": "سيناريو: مدرسة تضع 55 طالباً في غرفة صفية ضيقة وتمنع الطلاب من اقتراح أي نشاط لا منهجي، كما أن المعلمين يعانون من ضغوط مالية ونفسية. ما الفئة التي تصف هذه الظروف؟", "opts": ["عوامل اكتساب المهارة", "معيقات وصعوبات تنمية المهارات الحياتية", "خصائص المهارات الحياتية", "جوانب المهارات الحياتية"], "ans": 1, "exp": "اكتظاظ حجرات الدراسة، ضآلة دور المتعلمين في تصميم الأنشطة، وحالة المعلم الاقتصادية والنفسية كلها من معيقات وصعوبات تنمية المهارات الحياتية."}, {"id": 43, "ch": 1, "type": "سيناريو", "ref": "ص 31", "q": "سيناريو: بعد حضور «رنا» لبرنامج تدريبي في المهارات الحياتية، أصبحت قادرة على البوح بمشاعر حزنها وغضبها بأسلوب راقٍ ومهذب دون صراخ أو كبت. أي نقطة من نقاط الأهمية تحققت لديها؟", "opts": ["تحمل المسؤولية", "إدراك الذات", "الاستقلال الذاتي", "التعبير عن المشاعر وتهذيبها"], "ans": 3, "exp": "النقطة الرابعة من أهمية المهارات الحياتية (ص 31) هي: تنمي القدرة على التعبير عن المشاعر وتهذيبها."}, {"id": 44, "ch": 1, "type": "سيناريو", "ref": "ص 33", "q": "سيناريو: التحق «يوسف» بنادٍ رياضي يضم مدرباً داعماً وزملاء يشجعونه، فبدأ يلاحظ بدقة كيف يؤدي المحترفون المهارات الحركية. ما العامل الذي ساعده على «رصد المهارة»؟", "opts": ["التعليمات", "العلاقات المدعمة", "نماذج التقويم", "إتاحة الفرصة"], "ans": 1, "exp": "العلاقات المدعمة هي العامل الذي يجعل الفرد يرصد المهارة."}, {"id": 45, "ch": 1, "type": "سيناريو", "ref": "ص 35", "q": "سيناريو: معلم بدأ بتعريف الطلاب بمهارة التخطيط (أولاً)، ثم درّبهم وطوّرها لديهم عبر تمارين متدرجة (ثانياً)، وأخيراً اختبر مدى إتقانهم لها (ثالثاً). أي تصنيف للمراحل طبّق المعلم؟", "opts": ["مراحل والاس الأربع", "خطوات المؤلف الأربع", "مراحل دي بونو الخمس", "مراحل جابر عبد الحميد (1983): التقديم، الإنماء، التقويم"], "ans": 3, "exp": "مراحل جابر عبد الحميد (1983) هي بالترتيب: 1. التقديم، 2. الإنماء، 3. التقويم."}, {"id": 46, "ch": 1, "type": "سيناريو", "ref": "ص 28-29", "q": "سيناريو: أعدّت «سارة» جدولاً يومياً يوازن بين وجباتها الصحية وممارسة الرياضة وتنظيم ساعات دراستها لتجنب الإرهاق قبل الامتحانات. أي مهارات من خارطة المؤلف (شكل 1) مارستها؟", "opts": ["الطبيعة التبادلية والشمولية", "الزيارة البحثية وتتابع الإثابة", "التوعية الغذائية والتعامل مع الصحة وإدارة الوقت", "التنبؤ بالأحداث والبحث والتجريب"], "ans": 2, "exp": "تضمنت خارطة المؤلف الذهنية (شكل 1) مهارات: التوعية الغذائية، التعامل مع الصحة، وإدارة الوقت، والتعامل مع الضغوطات."}, {"id": 47, "ch": 1, "type": "سيناريو", "ref": "ص 32", "q": "سيناريو: لا يكفي أن تقرأ كتاباً عن قيادة السيارة؛ بل تحتاج لمعرفة القواعد، وتدريب عضلي وعقلي، وثبات عاطفي أثناء القيادة في طرق مختلفة. أي خاصية للمهارات الحياتية يعكسها ذلك؟", "opts": ["الطبيعة التبادلية", "التنوع المادي فقط", "الاختلاف عبر المجتمعات", "كونها عملية فيزيائية عقلية عاطفية"], "ans": 3, "exp": "المهارة عملية فيزيائية عقلية عاطفية تتطلب قدراً من التدريب والاستخدام والمعرفة، ويمكن استخدامها بمواقف متعددة."}, {"id": 48, "ch": 1, "type": "سيناريو", "ref": "ص 36-37", "q": "سيناريو: أرادت وزارة التربية إدماج المهارات الحياتية في المناهج، لكنها واجهت نقصاً حاداً في الدراسات المتخصصة وتجاهلاً من القنوات التلفزيونية للموضوع. ما نوع هذه العقبات؟", "opts": ["اعتبارات الأسرة السليمة", "معيقات ندرة الكتب والمراجع وعدم إيلاء وسائل الإعلام الأهمية لها", "عوامل نماذج التقويم وتتابع الإثابة", "خصائص التنوع والشمولية"], "ans": 1, "exp": "من معيقات تنمية المهارات الحياتية: ندرة الكتب والمراجع والدراسات المتخصصة، وعدم إيلاء وسائل الإعلام الأهمية لها."}, {"id": 49, "ch": 1, "type": "سيناريو", "ref": "ص 28", "q": "سيناريو: يشارك «كريم» والدته في ترتيب المنزل وإعداد الطعام ويتحمل مسؤولية غرفته دون تذمر. وفق تصنيف كوثر كوجك (2000)، أي نوع من المهارات يمارسه كريم؟", "opts": ["المهارات الانفعالية", "المهارات العقلية", "المهارات الغذائية", "المهارات الاجتماعية"], "ans": 3, "exp": "أداء الأعمال المنزلية والأسرية وتحمل المسؤولية يندرجان ضمن المهارات الاجتماعية في تصنيف كوثر كوجك (2000)."}, {"id": 50, "ch": 1, "type": "سيناريو", "ref": "ص 36-37", "q": "سيناريو: عندما اختلف «فادي» مع والده حول اختيار تخصصه الجامعي، جلس الأب معه بحوار هادئ وشجعه على التعبير عن رأيه المستقل وتفكيره الخاص. أي اعتبارين أسريين طبقهما الأب؟", "opts": ["إتاحة الفرصة ونماذج التقويم", "الإنماء والتقويم", "الحماية الزائدة والقسوة", "التفاهم بالحوار والمناقشة وتشجيع الاستقلالية في التفكير"], "ans": 3, "exp": "من اعتبارات الأسرة: تشجيع الأبناء على التفاهم بالحوار والمناقشة، وتشجيع الاستقلالية في التفكير."}, {"id": 51, "ch": 2, "type": "حفظي", "ref": "ص 41-42", "q": "من العالم الذي عرّف الابتكار (كناتج) بأنه: «التفكير في نسق مفتوح يتميز الإنتاج فيه بخاصية فريدة وهي تنوع الإجابات المنتجة»؟", "opts": ["تورانس", "علي الخطيب", "جيلفورد", "روجرز"], "ans": 2, "exp": "عرّف جيلفورد الابتكار كناتج بأنه التفكير في نسق مفتوح يتميز الإنتاج فيه بتنوع الإجابات المنتجة."}, {"id": 52, "ch": 2, "type": "حفظي", "ref": "ص 41-42", "q": "من الذي عرّف الابتكار (كناتج) بأنه: «إنتاج شيء ما جديد في صياغته، وإن كانت عناصره موجودة من قبل»؟", "opts": ["عبد السلام عبد الغفار", "روجرز", "أبو جمعة", "علي الخطيب"], "ans": 3, "exp": "علي الخطيب عرّف الابتكار كناتج بأنه إنتاج شيء ما جديد في صياغته وإن كانت عناصره موجودة من قبل."}, {"id": 53, "ch": 2, "type": "حفظي", "ref": "ص 43", "q": "عرّف عبد السلام عبد الغفار الابتكار بوصفه:", "opts": ["ناتجاً فقط", "عملية فقط", "مهارة حركية", "أسلوب حياة"], "ans": 3, "exp": "عرّف عبد السلام عبد الغفار الابتكار «كأسلوب حياة» يحاول فيه الإنسان تحقيق ذاته باستخدام الرموز الداخلية والخارجية لإنتاج جديد نافع للمجتمع."}, {"id": 54, "ch": 2, "type": "حفظي", "ref": "ص 43-44", "q": "من الذي عرّف الابتكار (كعملية) بأنه: «عملية أن تصبح حساساً للمشكلات ولنواحي القصور، وتبحث عن الحلول وتختبرها، وفي النهاية تعبر عن النتائج للآخرين»؟", "opts": ["دي بونو", "تورانس", "روجرز", "والاس"], "ans": 1, "exp": "هذا هو تعريف تورانس للابتكار كعملية (ص 43-44)."}, {"id": 55, "ch": 2, "type": "حفظي", "ref": "ص 42", "q": "أيٌّ مما يلي ليس من «معايير المنتج الابتكاري» الأربعة (ص 42)؟", "opts": ["القابلية للتحويل", "الجدة", "ملاءمة الحل", "الكلفة المادية المنخفضة"], "ans": 3, "exp": "معايير المنتج الابتكاري الأربعة هي: الجدة، ملاءمة الحل، القابلية للتحويل، وإمكانية التخليص (قوة التخليص)."}, {"id": 56, "ch": 2, "type": "حفظي", "ref": "ص 42", "q": "في معايير المنتج الابتكاري، ماذا يُقصد بـ «إمكانية التخليص (قوة التخليص)»؟", "opts": ["سرعة بيع المنتج في السوق", "أن يكون حديثاً وغير مسبوق", "قابلية المنتج لإعطاء أشكال جديدة", "إمكانية دمج وتنظيم الحل"], "ans": 3, "exp": "إمكانية التخليص (قوة التخليص) تعني إمكانية دمج وتنظيم الحل."}, {"id": 57, "ch": 2, "type": "حفظي", "ref": "ص 46", "q": "ما الأنماط الأربعة لـ «طبيعة الابتكار» (ص 46)؟", "opts": ["المباشر، التدريجي، المنتظم الهادئ، الفجائي", "الطلاقة، المرونة، الأصالة، التفاصيل", "الإعداد، التحضين، الإشراق، التحقق", "الناتج، العملية، الشخص، البيئة"], "ans": 0, "exp": "طبيعة الابتكار الأربعة (ص 46) هي: الحل المباشر، الحل التدريجي، الحل المنتظم الهادئ، والحل الفجائي."}, {"id": 58, "ch": 2, "type": "حفظي", "ref": "ص 47-48", "q": "بماذا يُقاس مكوّن «الطلاقة (Fluency)» في التفكير الابتكاري؟", "opts": ["بعدد الفئات المختلفة للأفكار", "بالندرة بالمعنى الإحصائي للإجابات", "بالعدد الكلي للإجابات (معدل الإنتاج والكم)", "بسرعة الحفظ والاسترجاع"], "ans": 2, "exp": "الطلاقة تركز على معدل الإنتاج والكم، وتقاس بالعدد الكلي للإجابات المناسبة."}, {"id": 59, "ch": 2, "type": "حفظي", "ref": "ص 48", "q": "أي مكوّن من مكونات الابتكار الثلاثة يركز على «نوعية الإنتاج والتنوع» ويقاس بعدد الفئات المختلفة للأفكار؟", "opts": ["الحساسية للمشكلات", "المرونة (Flexibility)", "الأصالة (Originality)", "الطلاقة"], "ans": 1, "exp": "المرونة هي قدرة الفرد على تغيير الوجهة الذهنية والتحرر من الأفكار النمطية، وتقاس بعدد الفئات المختلفة للأفكار."}, {"id": 60, "ch": 2, "type": "حفظي", "ref": "ص 48", "q": "بماذا يُقاس مكوّن «الأصالة (Originality)» في التفكير الابتكاري؟", "opts": ["بالعدد الكلي للاستجابات", "بالندرة بالمعنى الإحصائي للإجابات", "بعدد سنوات الخبرة", "بعدد الفئات المتنوعة"], "ans": 1, "exp": "الأصالة تركز على الندرة والجدة، وتقاس بالندرة بالمعنى الإحصائي للإجابات."}, {"id": 61, "ch": 2, "type": "حفظي", "ref": "ص 50", "q": "كم عدد مراحل «نموذج روسمان (Rossman)» للتفكير الابتكاري، وعلى ماذا يركز؟", "opts": ["5 مراحل ويركز على المدخلات والمخرجات", "6 مراحل ويركز على التنفيذ العملي", "7 مراحل ويركز على الفردية والتسلسل", "4 مراحل ويركز على اللاوعي"], "ans": 2, "exp": "يتكون نموذج روسمان من 7 مراحل ويركز على الفردية والتسلسل المنطقي."}, {"id": 62, "ch": 2, "type": "حفظي", "ref": "ص 50-51", "q": "في نموذج «دي بونو (De Bono)» الخماسي، إلى ماذا يرمز الاختصار (PO)؟", "opts": ["النظر وجمع المعلومات والحقائق", "تحديد المشكلة أو الهدف", "التفكير الإبداعي وتوليد البدائل والاحتمالات", "اتخاذ القرار والبدء بالتنفيذ"], "ans": 2, "exp": "مراحل دي بونو الخمس هي: TO (الهدف)، LO (المعلومات)، PO (البدائل/Possibilities)، SO (الاختيار)، GO (التنفيذ)."}, {"id": 63, "ch": 2, "type": "حفظي", "ref": "ص 50-51", "q": "أي مرحلة في نموذج دي بونو تمثل «المخرجات» واتخاذ القرار والبدء في التنفيذ العملي؟", "opts": ["LO", "TO", "SO", "GO"], "ans": 3, "exp": "GO (التنفيذ) تمثل اتخاذ القرار والبدء في التنفيذ العملي (المخرجات)، بينما TO تمثل المدخلات."}, {"id": 64, "ch": 2, "type": "حفظي", "ref": "ص 51-52", "q": "ما الترتيب الصحيح لمراحل «نموذج والاس (Wallas)» الأربعة للتفكير الابتكاري؟", "opts": ["توليد الأفكار ← غربلة ← تقييم ← تطبيق", "الإعداد ← التحضين ← الإشراق ← التحقق", "الإحساس ← التحديد ← الجمع ← التجريب", "التحضين ← الإعداد ← التحقق ← الإشراق"], "ans": 1, "exp": "مراحل والاس الأربع بالترتيب: 1. الإعداد، 2. التحضين، 3. الإشراق، 4. التحقق."}, {"id": 65, "ch": 2, "type": "حفظي", "ref": "ص 51-52", "q": "في أي مرحلة من مراحل نموذج والاس يعمل العقل الباطن بهدوء وتختمر الأفكار دون تركيز مباشر؟", "opts": ["التحقق (Verification)", "الإشراق (Illumination)", "الإعداد", "التحضين (Incubation)"], "ans": 3, "exp": "مرحلة التحضين (Incubation) هي مرحلة التفكير غير الشعوري واختمار الأفكار في العقل الباطن."}, {"id": 66, "ch": 2, "type": "حفظي", "ref": "ص 52-53", "q": "كم عدد مراحل «نموذج أبو جمعة» للتفكير الابتكاري، وما مرحلته الثانية؟", "opts": ["6 مراحل، والمرحلة الثانية هي غربلة الأفكار", "7 مراحل، والمرحلة الثانية هي تحديد المشكلة", "5 مراحل، والمرحلة الثانية هي جمع المعلومات", "4 مراحل، والمرحلة الثانية هي التحضين"], "ans": 0, "exp": "نموذج أبو جمعة يتكون من 6 مراحل: توليد الأفكار، غربلة الأفكار، تقييم الأفكار، اختبار الفكرة، التطبيق، تقييم نتائج التطبيق."}, {"id": 67, "ch": 2, "type": "حفظي", "ref": "ص 66", "q": "في «طريقة باكسا (Baksa)» (ص 66)، ما الخطوة التي تلي «فحص المعلومات لكشف ما بينها من علاقات» مباشرة؟", "opts": ["تخير المشكلة وتحديدها", "الاسترخاء في حالة عدم التوصل إلى نتائج", "وضع الأفكار موضع النقد", "تكرار المراحل لتصبح عادة سلوكية"], "ans": 1, "exp": "خطوات باكسا التسع بالترتيب: تخير المشكلة، جمع المعلومات، تنظيمها، فحصها لكشف العلاقات، الاسترخاء عند عدم التوصل لنتائج، التوصل لأفكار جديدة، إعادة النظر موضوعياً، النقد، التكرار."}, {"id": 68, "ch": 2, "type": "حفظي", "ref": "ص 66-67", "q": "ما القاعدة الأساسية التي يقوم عليها أسلوب «العصف الذهني» (ص 66-67)؟", "opts": ["الاكتفاء بفكرة واحدة تقليدية ومضمونة", "تأجيل إصدار الأحكام على الأفكار بمجرد ظهورها (الكم يولد الكيف)", "نقد كل فكرة فور طرحها لاستبعاد السيء", "العمل الفردي المنعزل دون مشاركة جماعية"], "ans": 1, "exp": "العصف الذهني أسلوب جماعي يقوم على توليد العديد من الأفكار مع تأجيل إصدار الأحكام عليها (الكم يولد الكيف)."}, {"id": 69, "ch": 2, "type": "حفظي", "ref": "ص 66-67", "q": "ما المرحلة الرابعة من مراحل جلسة العصف الذهني الخمس؟", "opts": ["تحديد المشكلة وصياغتها", "وضع معايير لانتقاء أفضل الأفكار", "الحكم والتقييم لاختيار أفضل الأفكار", "توليد الأفكار"], "ans": 1, "exp": "مراحل العصف الذهني: 1. الإعداد، 2. تحديد المشكلة وصياغتها، 3. توليد الأفكار، 4. وضع معايير لانتقاء أفضل الأفكار، 5. الحكم والتقييم."}, {"id": 70, "ch": 2, "type": "حفظي", "ref": "ص 68-74", "q": "أيٌّ من الوظائف التالية يتخصص بها «النصف الأيمن» من الدماغ (ص 68-74)؟", "opts": ["المعالجة المتتابعة التحليلية الخطية", "تذكر وجوه الأشخاص والاستجابة لنغمة الصوت", "التفكير التقاربي مغلق النظام", "السيطرة على اللغة والكلام وتذكر الأسماء"], "ans": 1, "exp": "النصف الأيمن (الإبداعي) يتخصص بالمعالجة المتزامنة الكلية، التفكير التباعدي، تذكر الوجوه، الاستجابة لنغمة الصوت، والمغامرة."}, {"id": 71, "ch": 2, "type": "حفظي", "ref": "ص 68-74", "q": "أيٌّ من الخصائص التالية تنتمي إلى «النصف الأيسر (المنطقي)» للدماغ؟", "opts": ["تفكير تقاربي (Convergent) ويستجيب لمعنى الكلمة", "معالجة غير لفظية وحدسية وبصرية", "تفكير تباعدي (Divergent) ومغامر", "المعالجة المتزامنة الكلية للمعلومات"], "ans": 0, "exp": "النصف الأيسر يتخصص بالمعالجة المتتابعة التحليلية، اللفظية والمنطقية، التفكير التقاربي مغلق النظام، تذكر الأسماء، ومعنى الكلمة."}, {"id": 72, "ch": 2, "type": "حفظي", "ref": "ص 74-76", "q": "في معوقات الأسرة للتفكير الابتكاري، ما العلاقة بين الابتكار وكل من «الترتيب الولادي» و«المستوى الاقتصادي للأسرة»؟", "opts": ["سالبة مع كليهما", "موجبة مع الترتيب وسالبة مع المستوى الاقتصادي", "سالبة مع الترتيب وموجبة مع المستوى الاقتصادي", "لا توجد علاقة بينهما"], "ans": 2, "exp": "ورد في معوقات الأسرة: علاقة سالبة مع الترتيب، وموجبة مع المستوى الاقتصادي للأسرة."}, {"id": 73, "ch": 2, "type": "حفظي", "ref": "ص 74-76", "q": "ما السبب المحدد المذكور في الكتاب لـ «ضيق الوقت للفتيات» كأحد معوقات الأسرة للتفكير الابتكاري؟", "opts": ["كثرة المساهمة في الأعمال المنزلية الكثيرة", "كثرة الأنشطة الرياضية", "قلة المدارس المخصصة لهن", "عدم اهتمامهن بالمواد العلمية"], "ans": 0, "exp": "ضيق الوقت للفتيات تحديداً بسبب كثرة المساهمة في الأعمال المنزلية الكثيرة."}, {"id": 74, "ch": 2, "type": "حفظي", "ref": "ص 74-76", "q": "أيٌّ مما يلي يُعد من «معوقات المدرسة» للتفكير الابتكاري؟", "opts": ["تأثير الترتيب الولادي", "التأخر الحضاري والسياسي", "الهوس بالدرجات داخل الأسرة", "الفصل بين العمل واللعب والتأكيد المفرط على مهارات لغوية محددة"], "ans": 3, "exp": "معوقات المدرسة تشمل: التعليم الموجه للامتحانات، قمع التساؤل، بيئة غير داعمة، ضغط الوقت والمناهج، والفصل بين العمل واللعب."}, {"id": 75, "ch": 2, "type": "حفظي", "ref": "ص 44-45", "q": "أيٌّ مما يلي ذُكر ضمن «أهمية التفكير الابتكاري» (ص 44-45)؟", "opts": ["مساعدة التلاميذ الموهوبين فقط دون بطيئي التعلم", "إمكانية التغلب على الفجوة الحادثة بين الميول والقدرات", "إلغاء التحصيل الدراسي لصالح اللعب", "تقليص الصحة النفسية بسبب الجهد"], "ans": 1, "exp": "من أهمية التفكير الابتكاري: مساعدة الموهوبين وبطيئي التعلم، التغلب على الفجوة بين الميول والقدرات، توفير الصحة النفسية، وزيادة التحصيل الدراسي."}, {"id": 76, "ch": 2, "type": "سيناريو", "ref": "ص 47-48", "q": "سيناريو: طُلب من «نور» ذكر استخدامات مختلفة لـ «قلم رصاص» خلال دقيقتين، فكتبت 25 استخداماً كلها في مجال الكتابة والرسم فقط. أي مكوّن إبداعي حققت فيه نور درجة عالية وأي مكوّن كان منخفضاً؟", "opts": ["مرونة عالية وطلاقة منخفضة", "طلاقة عالية ومرونة منخفضة", "أصالة عالية وطلاقة منخفضة", "مرونة عالية وأصالة عالية"], "ans": 1, "exp": "إنتاج عدد كبير من الاستجابات (25) يعني طلاقة عالية (كم)، لكن حصرها في فئة واحدة (الكتابة والرسم) يعني مرونة منخفضة (قلة تنوع الفئات)."}, {"id": 77, "ch": 2, "type": "سيناريو", "ref": "ص 48", "q": "سيناريو: في نفس النشاط، اقترح «رامي» استخدام قلم الرصاص كوتد لنبتة صغيرة، وكأداة لفحص توصيل الكهرباء (الغرافيت)، وكبديل لمشبك الشعر، وكعلامة قياس. أي مكوّن إبداعي يبرز بقوة لدى رامي؟", "opts": ["التفكير التقاربي", "الجمود الفكري", "الحفظ الآلي", "المرونة (Flexibility)"], "ans": 3, "exp": "انتقال رامي بين فئات متعددة مختلفة تماماً (زراعة، كهرباء، زينة، قياس) يجسد المرونة العقلية وتغيير الوجهة الذهنية."}, {"id": 78, "ch": 2, "type": "سيناريو", "ref": "ص 48", "q": "سيناريو: من بين 100 طالب شاركوا في مسابقة لحل مشكلة الازدحام، اقترحت «دانا» فكرة فريدة لم يذكرها أي طالب آخر في القاعة. أي مكوّن من مكونات الابتكار يتجلى في فكرتها؟", "opts": ["الأصالة (Originality)", "الطلاقة", "التكرار", "المرونة"], "ans": 0, "exp": "الأصالة هي القدرة على إنتاج أفكار جديدة غير مألوفة وتُقاس بالندرة الإحصائية للإجابات."}, {"id": 79, "ch": 2, "type": "سيناريو", "ref": "ص 51-52", "q": "سيناريو: حاول مهندس حل معادلة تصميمية معقدة لأيام وفشل، فقرر التوقف والذهاب في نزهة هادئة؛ وأثناء استرخائه قفز الحل فجأة إلى ذهنه كوميض! ما المرحلتان المتتاليتان في نموذج والاس هنا؟", "opts": ["الإشراق ثم التحضين", "الإعداد ثم التحقق", "التحقق ثم الإعداد", "التحضين ثم الإشراق"], "ans": 3, "exp": "ترك المشكلة مؤقتاً يمثل «التحضين»، وظهور الحل فجأة أثناء الاسترخاء يمثل «الإشراق (ومضة الإبداع)»."}, {"id": 80, "ch": 2, "type": "سيناريو", "ref": "ص 51-52", "q": "سيناريو: بعد أن خطرت الفكرة الإبداعية للعالِم فجأة، عاد إلى مختبره وأجرى تجارب دقيقة وحسابات علمية للتأكد من صدق الحل وإمكانية تنفيذه. أي مرحلة من نموذج والاس يمر بها الآن؟", "opts": ["الإعداد", "التحقق (Verification)", "الإشراق", "التحضين"], "ans": 1, "exp": "مرحلة التحقق هي العودة للجهد الشعوري لتقييم واختبار صدق الحل وإمكانية تنفيذه علمياً."}, {"id": 81, "ch": 2, "type": "سيناريو", "ref": "ص 50-51", "q": "سيناريو: استخدم مدير شركة نموذج دي بونو لحل تراجع المبيعات؛ فبعد تحديد الهدف وجمع بيانات السوق وتوليد 10 بدائل، بدأ الآن بفرز البدائل واختيار الأنسب منها وتطويره. في أي مرحلة يقف؟", "opts": ["LO (المعلومات)", "TO (الهدف)", "SO (الاختيار)", "PO (البدائل)"], "ans": 2, "exp": "مرحلة SO (Select/Sort) هي تقييم البدائل واختيار وتطوير الأنسب قبل مرحلة التنفيذ GO."}, {"id": 82, "ch": 2, "type": "سيناريو", "ref": "ص 52-53", "q": "سيناريو: أطلقت شركة ناشئة تطبيقاً مبتكراً في السوق بشكل فعلي، وبعد 3 أشهر بدأت بجمع آراء المستخدمين لدراسة أثر الابتكار في الواقع ومعرفة مدى نجاحه. ما هذه المرحلة في نموذج أبو جمعة؟", "opts": ["التطبيق", "تقييم نتائج التطبيق", "اختبار الفكرة", "غربلة الأفكار"], "ans": 1, "exp": "المرحلة السادسة والأخيرة في نموذج أبو جمعة هي «تقييم نتائج التطبيق» لدراسة أثر الابتكار في الواقع."}, {"id": 83, "ch": 2, "type": "سيناريو", "ref": "ص 68-74", "q": "سيناريو: «تامر» يتذكر وجوه الأشخاص الذين يقابلهم بسهولة مدهشة لكنه ينسى أسماءهم، كما يدرك مشاعر محدثه من نغمة صوته ويحب المغامرة والتصميم البصري. أي نصف دماغي يسيطر لديه؟", "opts": ["النصف الأيسر (المنطقي)", "كلاهما بنفس النمط التقاربي", "النصف الأيمن (الإبداعي)", "النصف الخلفي فقط"], "ans": 2, "exp": "تذكر الوجوه، الاستجابة لنغمة الصوت، المغامرة، والمهارات البصرية والمكانية هي تخصصات النصف الأيمن للدماغ."}, {"id": 84, "ch": 2, "type": "سيناريو", "ref": "ص 68-74", "q": "سيناريو: «سلمى» تتقن حل المعادلات بخطوات متتابعة خطية، وتتذكر أسماء زملائها بدقة، وتركز على المعنى الحرفي للكلمات وتفضل الحلول المنطقية المضمونة غير المغامِرة. أي نصف دماغي يغلب عليها؟", "opts": ["النظام المفتوح التباعدي", "المعالجة المتزامنة الكلية", "النصف الأيسر (المنطقي)", "النصف الأيمن"], "ans": 2, "exp": "المعالجة المتتابعة التحليلية، تذكر الأسماء، الاستجابة لمعنى الكلمة، وعدم المغامرة من وظائف النصف الأيسر للدماغ."}, {"id": 85, "ch": 2, "type": "سيناريو", "ref": "ص 66-67", "q": "سيناريو: أثناء جلسة عصف ذهني لطلاب الجامعة، اقترح طالب فكرة غريبة فقاطعه زميله فوراً قائلاً: «هذه فكرة ساذجة ومستحيلة التنفيذ!». ما الخطأ الذي ارتكبه الزميل؟", "opts": ["وضع معايير الانتقاء في الوقت الصحيح", "خرق قاعدة تأجيل إصدار الأحكام والنقد أثناء توليد الأفكار", "تحديد المشكلة بوضوح", "الالتزام بمبدأ الكم يولد الكيف"], "ans": 1, "exp": "يقوم العصف الذهني على تأجيل إصدار الأحكام والنقد أثناء مرحلة توليد الأفكار، ويؤجل التقييم للمرحلة الأخيرة."}, {"id": 86, "ch": 2, "type": "سيناريو", "ref": "ص 41-42", "q": "سيناريو: قام مصمم بدمج فكرة «الساعة» و«الهاتف» و«جهاز قياس النبض» — وهي عناصر موجودة سابقاً — في صياغة جديدة مبتكرة. تعريف أي عالم للابتكار ينطبق بدقة على هذا المثال؟", "opts": ["تورانس", "علي الخطيب", "والاس", "عبد السلام عبد الغفار"], "ans": 1, "exp": "علي الخطيب عرّف الابتكار بأنه: إنتاج شيء ما جديد في صياغته، وإن كانت عناصره موجودة من قبل."}, {"id": 87, "ch": 2, "type": "سيناريو", "ref": "ص 42", "q": "سيناريو: اخترعت مهندسة مادة بناء جديدة يمكن إعادة تشكيلها لاحقاً لصناعة أثاث أو جسور أو ألواح عزل. أي معيار من معايير المنتج الابتكاري يتحقق بوضوح هنا؟", "opts": ["ملاءمة الحل فقط", "القابلية للتحويل", "الجدة فقط", "التخليص فقط"], "ans": 1, "exp": "القابلية للتحويل تعني قابلية المنتج لأن يعطي أشكالاً جديدة."}, {"id": 88, "ch": 2, "type": "سيناريو", "ref": "ص 74-76", "q": "سيناريو: والد يصرخ على ابنه قائلاً: «لا يهمني شغفك بالروبوتات أو اختراعاتك، كل ما أريده منك هو معدل 99% في الامتحانات فقط!». أي معوق أسري للتفكير الابتكاري يظهر هنا؟", "opts": ["التأخر السياسي", "ضيق الوقت للفتيات", "الهوس بالدرجات وإهمال المواهب", "تأثير الترتيب الولادي"], "ans": 2, "exp": "الهوس بالدرجات يعني توجيه الاهتمام حصرياً نحو استثارة الذكاء والنجاح الأكاديمي المجرد وإهمال المواهب."}, {"id": 89, "ch": 2, "type": "سيناريو", "ref": "ص 74-76", "q": "سيناريو: في حصة العلوم، سأل طالب سؤالاً استكشافياً خارج الكتاب، فقام المعلم بتوبيخه وإسكاته أمام الصف قائلاً: «احفظ ما في الكتاب فقط ولا تضيع وقت الحصة!». أي معوق مدرسي يمثله هذا الموقف؟", "opts": ["ضيق الوقت للفتيات", "التأخر الحضاري", "التمسك الأعمى بالتقاليد الأسرية", "قمع التساؤل والتعليم الموجه للامتحانات"], "ans": 3, "exp": "العقاب على التساؤل والاستكشاف والاعتماد على التلقين والحفظ من أبرز معوقات المدرسة للتفكير الابتكاري."}, {"id": 90, "ch": 2, "type": "سيناريو", "ref": "ص 74-76", "q": "سيناريو: شاب مبتكر اخترع جهازاً لتوفير المياه، لكنه لم يجد أي نادٍ علمي أو دعم مادي أو تقدير مجتمعي لفكرته، مما أحبطه. أي نوع من معوقات التفكير الابتكاري يواجهه؟", "opts": ["معوقات المدرسة", "معوقات المجتمع (غياب الوعي والدعم)", "معوقات الأسرة", "معوقات النصف الأيسر"], "ans": 1, "exp": "عدم وعي المجتمع بأهمية الابتكار وعدم تقدير المبتكرين والنقص الحاد في الدعم المادي والنوادي وبرامج الرعاية من معوقات المجتمع."}, {"id": 91, "ch": 2, "type": "سيناريو", "ref": "ص 50", "q": "سيناريو: يعمل «باسل» بمفرده على مشروع تخرجه وفق خطوات متسلسلة: أحس بالمشكلة، حددها، جمع معلوماتها، اقترح حلولاً، فحصها ونقدها، صاغ الفكرة النهائية، ثم جرّبها. أي نموذج اتبعه باسل؟", "opts": ["نموذج دي بونو (5 مراحل)", "نموذج أبو جمعة (6 مراحل)", "نموذج روسمان (7 مراحل)", "نموذج والاس (4 مراحل)"], "ans": 2, "exp": "هذه الخطوات السبع المتسلسلة التي تركز على الفردية هي بالضبط مراحل نموذج روسمان (Rossman)."}, {"id": 92, "ch": 2, "type": "سيناريو", "ref": "ص 66", "q": "سيناريو: طبّق طالب طريقة «باكسا» لحل لغز برمجي؛ وبعد أن جمع المعلومات ونظمها وفحص العلاقات بينها ولم يصل لنتيجة، أخذ قسطاً من الاسترخاء ثم عاد للتركيز على المشكلة الأولى. ما الخطوة التالية التي عليه فعلها في باكسا؟", "opts": ["إعادة النظر في الأفكار بطريقة موضوعية ثم وضعها موضع النقد", "إلغاء المعلومات المنظمة", "العودة لتخير المشكلة من جديد", "إنهاء المحاولة فوراً"], "ans": 0, "exp": "بعد محاولة التوصل لأفكار جديدة بالتركيز على المشكلة الأولى في طريقة باكسا، تأتي: إعادة النظر في الأفكار بطريقة موضوعية، ثم وضع الأفكار موضع النقد، ثم التكرار."}, {"id": 93, "ch": 2, "type": "سيناريو", "ref": "ص 46", "q": "سيناريو: ظلت مشكلة تقنية معقدة بلا حل لعدة أشهر، ثم انكشف حلها بوضوح دفعة واحدة في لحظة غير متوقعة. أي نمط من «طبيعة الابتكار الأربعة» يصف هذا الحل؟", "opts": ["الحل المباشر", "الحل الفجائي", "الحل التدريجي", "الحل المنتظم الهادئ"], "ans": 1, "exp": "الحل الفجائي هو أحد الأنماط الأربعة لطبيعة الابتكار (المباشر، التدريجي، المنتظم الهادئ، الفجائي)."}, {"id": 94, "ch": 2, "type": "سيناريو", "ref": "ص 43-44", "q": "سيناريو: لاحظ طبيب نقصاً في دقة أحد الأجهزة الطبية، فبدأ بالبحث عن حلول بديلة، واختبرها سريرياً، ثم نشر النتائج وشاركها مع زملائه الأطباء. أي تعريف للابتكار يجسده سلوكه؟", "opts": ["تعريف روجرز", "تعريف علي الخطيب", "تعريف جيلفورد للابتكار كناتج", "تعريف تورانس للابتكار كعملية"], "ans": 3, "exp": "تورانس عرّف الابتكار كعملية: الحساسية للمشكلات ونواحي القصور، البحث عن الحلول واختبارها، ثم التعبير عن النتائج للآخرين."}, {"id": 95, "ch": 2, "type": "سيناريو", "ref": "ص 74-76", "q": "سيناريو: مدرسة تمنع استخدام الألعاب التعليمية داخل الصف معتبرةً أن «الجد في الدراسة لا يجوز أن يختلط باللعب أبداً». أي معوق مدرسي للتفكير الابتكاري تمارسه هذه المدرسة؟", "opts": ["الفصل بين العمل واللعب", "الهوس بالدرجات", "قمع التساؤل", "ضغط الوقت والمناهج"], "ans": 0, "exp": "القسمة الثنائية بين الجد واللعب (الفصل بين العمل واللعب) هي أحد معوقات المدرسة للتفكير الابتكاري."}, {"id": 96, "ch": 2, "type": "سيناريو", "ref": "ص 44-45", "q": "سيناريو: طالب يُصنَّف كـ «بطيء تعلم» في الحصص التقليدية، لكنه أبدع وأظهر تحسناً ملحوظاً في تحصيله وصحته النفسية عندما شارك في أنشطة ابتكارية ممتعة. ما الذي يثبته هذا المثال؟", "opts": ["أهمية التفكير الابتكاري في مساعدة بطيئي التعلم وتحقيق الصحة النفسية وزيادة التحصيل", "أن الابتكار للموهوبين فقط", "أن النصف الأيسر يعيق الابتكار", "أن الأنشطة الابتكارية تضيع الوقت"], "ans": 0, "exp": "من أهمية التفكير الابتكاري (ص 44-45): مساعدة كل التلاميذ الموهوبين وبطيئي التعلم، استمتاعهم، توفير الصحة النفسية، وزيادة التحصيل الدراسي."}, {"id": 97, "ch": 2, "type": "سيناريو", "ref": "ص 50-51", "q": "سيناريو: طلب معلم من طلابه قبل توليد أي حلول لمشكلة تلوث المدرسة أن يقفوا أولاً عند مرحلة (LO) في نموذج دي بونو. ماذا يجب على الطلاب فعله في هذه المرحلة؟", "opts": ["تنفيذ حملة تنظيف فوراً", "النظر وجمع الملاحظات والحقائق حول المشكلة", "توليد احتمالات خيالية فقط", "اختيار أفضل حل وتطويره"], "ans": 1, "exp": "مرحلة LO (Look) في نموذج دي بونو تعني النظر وجمع الملاحظات والحقائق والمعلومات."}, {"id": 98, "ch": 2, "type": "سيناريو", "ref": "ص 74-76", "q": "سيناريو: فتاة موهوبة في البرمجة لا تجد وقتاً لتطوير مشاريعها الإبداعية لأن أسرتها تكلفها يومياً بجميع الأعمال المنزلية لعدة ساعات. ما المعوق الأسري المحدد هنا؟", "opts": ["التمسك الأعمى بالتقاليد فقط", "ضعف كفاءة المعلمين", "ضيق الوقت للفتيات بسبب كثرة المساهمة في الأعمال المنزلية", "الاتجاه التسلطي المجتمعي"], "ans": 2, "exp": "ورد في معوقات الأسرة صراحةً: «ضيق الوقت للفتيات: تحديداً بسبب كثرة المساهمة في الأعمال المنزلية الكثيرة»."}, {"id": 99, "ch": 2, "type": "سيناريو", "ref": "ص 42", "q": "سيناريو: ابتكر طالب أداة جديدة تماماً، لكنها لا تحل المشكلة المطلوبة ولا تتناسق أجزاؤها معاً. أي معيار من معايير المنتج الابتكاري فشلت فيه الأداة؟", "opts": ["الأصالة", "ملاءمة الحل", "الطلاقة", "الجدة"], "ans": 1, "exp": "معيار «ملاءمة الحل» يعني ملاءمته لكل من المشكلة وأجزاء الحل المتنوعة."}, {"id": 100, "ch": 2, "type": "سيناريو", "ref": "ص 52-53", "q": "سيناريو: بعد أن جمع فريق عمل 80 فكرة مبدئية لمشروع جديد، قاموا في الخطوة الثانية بحذف الأفكار غير المنطقية والمستحيلة قبل دراسة جدوى المتبقي. ما اسم هذه الخطوة في نموذج أبو جمعة؟", "opts": ["التطبيق", "اختبار الفكرة", "غربلة الأفكار", "توليد الأفكار"], "ans": 2, "exp": "الخطوة الثانية في نموذج أبو جمعة هي «غربلة الأفكار»: تصفية الأفكار واستبعاد غير المنطقي منها."}, {"id": 101, "ch": 3, "type": "حفظي", "ref": "ص 81", "q": "من العالم الذي عرّف التفكير الناقد عام (1994) بأنه: «عملية تقويم ومناقشات وخبرات، ويتصف بالموضوعية والصدق»؟", "opts": ["هاشم السامرائي", "سليمان عبد الواحد", "أوكسمن", "إينيس (Ennis)"], "ans": 0, "exp": "عرّف هاشم السامرائي (1994) التفكير الناقد بأنه عملية تقويم ومناقشات وخبرات، ويتصف بالموضوعية والصدق."}, {"id": 102, "ch": 3, "type": "حفظي", "ref": "ص 81", "q": "ما البعدان الأساسيان للتفكير الناقد عند هاشم السامرائي (1994)؟", "opts": ["بعد نظري (الحاجة لتقييم المعلومات) وبعد عملي (الرغبة في اختيار الأداء)", "بعد شعوري وبعد لا شعوري", "بعد مادي وبعد روحي", "بعد فردي وبعد جماعي"], "ans": 0, "exp": "للتفكير الناقد عند السامرائي بعدان: البعد الأول (نظري): الحاجة إلى تقييم المعلومات، والبعد الثاني (عملي): الرغبة في اختيار الأداء (التحقق والوصول لقرار)."}, {"id": 103, "ch": 3, "type": "حفظي", "ref": "ص 81", "q": "كيف عرّف الكتاب المعتمد (ص 81) التفكير الناقد؟", "opts": ["إنتاج أكبر عدد من الأفكار في وقت قصير", "نشاط عقلي يتطلب من الفرد القيام بعمليات عقلية واعية", "حفظ المعلومات وترديدها دون مناقشة", "نشاط لا شعوري تلقائي يعتمد على الحدس"], "ans": 1, "exp": "تعريف الكتاب المعتمد (ص 81): «هو نشاط عقلي يتطلب من الفرد القيام بعمليات عقلية واعية»."}, {"id": 104, "ch": 3, "type": "حفظي", "ref": "ص 81", "q": "في الخصائص والعوامل الكبرى للمفكر الناقد (ص 81)، ما العامل الذي يعني «الرغبة في البحث عن الحقيقة والانفتاح لتقبل الرأي الآخر»؟", "opts": ["فهم قواعد المنطق", "عامل التقويم", "العامل الوجداني", "العامل المعرفي"], "ans": 2, "exp": "العامل الوجداني يعني الرغبة في البحث عن الحقيقة والانفتاح لتقبل الرأي الآخر."}, {"id": 105, "ch": 3, "type": "حفظي", "ref": "ص 81", "q": "في العوامل الكبرى للمفكر الناقد (ص 81)، أي عامل يُقصد به «فحص الأدلة وموازنتها بموضوعية للوصول إلى حكم صحيح»؟", "opts": ["الحساسية للمشكلات", "العامل المعرفي", "القدرة على التفسير", "عامل التقويم"], "ans": 3, "exp": "عامل التقويم هو فحص الأدلة وموازنتها بموضوعية للوصول إلى حكم صحيح."}, {"id": 106, "ch": 3, "type": "حفظي", "ref": "ص 82", "q": "أيٌّ مما يلي يُعد من أول 15 صفة للمفكر الناقد (ص 82)؟", "opts": ["يفرق بين نتيجة (ربما) ونتيجة (لابد)", "يدمج التفكير العاطفي بالمنطقي دائماً", "يتمسك بموقفه حتى لو ظهرت أدلة تعارضه", "يجادل في كل أمر حتى لو لم يعرفه"], "ans": 0, "exp": "من صفات المفكر الناقد: يفرق بين نتيجة (ربما) ونتيجة (لابد)، لا يجادل في أمر لا يعرفه، يفصل العاطفة عن المنطق، ويتخذ/يتخلى عن موقف عند توفر الأدلة."}, {"id": 107, "ch": 3, "type": "حفظي", "ref": "ص 82", "q": "أيٌّ من الآتي ليس من «خصائص أوكسمن الـ 4» للمفكر الناقد (ص 82)؟", "opts": ["القدرة على الملاحظة العميقة", "القدرة على النقد الموضوعي", "الحفظ السريع والاستظهار", "المناقشة والمرونة العقلية"], "ans": 2, "exp": "خصائص أوكسمن الأربع هي: القدرة على الملاحظة العميقة، القدرة على النقد الموضوعي، المناقشة والمرونة العقلية، والقدرة على التنظيم."}, {"id": 108, "ch": 3, "type": "حفظي", "ref": "ص 85", "q": "كم عدد مهارات التفكير الناقد التي حددها «إينيس (Ennis)» في ص 85؟", "opts": ["8 مهارات", "10 مهارات", "6 مهارات", "5 مهارات"], "ans": 0, "exp": "حدد إينيس (Ennis) 8 مهارات للتفكير الناقد تبدأ باستيعاب معنى العبارة وتنتهي بالحكم على العبارة من خلال الملاحظة."}, {"id": 109, "ch": 3, "type": "حفظي", "ref": "ص 85", "q": "ما المهارة الأولى في قائمة مهارات «إينيس (Ennis)» الثمانية (ص 85)؟", "opts": ["الحكم على درجة دقة العبارة", "الحكم على درجة تعارض العبارات", "استيعاب معنى العبارة", "الحكم على العبارة من خلال الملاحظة"], "ans": 2, "exp": "المهارة الأولى عند إينيس هي: استيعاب معنى العبارة."}, {"id": 110, "ch": 3, "type": "حفظي", "ref": "ص 89", "q": "ما المهارات الخمس التي تمثل «أوجه الاتفاق بين الباحثين» في التفكير الناقد (ص 89)؟", "opts": ["الإعداد، التحضين، الإشراق، التحقق، التطبيق", "الطلاقة، المرونة، الأصالة، التنظيم، النقد", "معرفة الافتراضات، الاستنتاج، التفسير، الاستدلال، تقويم الحجج", "التقديم، الإنماء، التقويم، الملاحظة، الحفظ"], "ans": 2, "exp": "أوجه الاتفاق بين الباحثين (ص 89) هي 5 مهارات: معرفة الافتراضات والمسلمات، الاستنتاج، التفسير، الاستدلال، وتقويم الحجج."}, {"id": 111, "ch": 3, "type": "حفظي", "ref": "ص 90-91", "q": "من أقدم عالم ورد في قائمة «علماء اختبارات قياس التفكير الناقد» (ص 90-91) عام 1942؟", "opts": ["كورنيل (1981)", "واطسن جليسر (1980)", "سميث (1942)", "ادواردز (1950)"], "ans": 2, "exp": "سميث (1942) هو أقدم عالم في القائمة، يليه رست، وادواردز (1950)، وماس ورود (1953)..."}, {"id": 112, "ch": 3, "type": "حفظي", "ref": "ص 90-91", "q": "في أي عام صدر اختبار «واطسن جليسر» لقياس التفكير الناقد وفق الكتاب (ص 90-91)؟", "opts": ["1982", "1975", "1980", "1970"], "ans": 2, "exp": "صدر اختبار واطسن جليسر عام (1980)، بينما كورنيل (1981) وعبد السلام وسليمان (1982)."}, {"id": 113, "ch": 3, "type": "حفظي", "ref": "ص 90-91", "q": "في أي عام قدّم «هندام وجابر» اختبارهما لقياس التفكير الناقد؟", "opts": ["1970", "1981", "1953", "1975"], "ans": 0, "exp": "هندام وجابر (1970)، وإبراهيم وجيه (1975)، وعبد السلام وسليمان (1982)."}, {"id": 114, "ch": 3, "type": "حفظي", "ref": "ص 90-91", "q": "أيٌّ من العلماء التاليين قدّم اختبار التفكير الناقد عام (1982)؟", "opts": ["عبد السلام وسليمان", "ماس ورود", "كورنيل", "إبراهيم وجيه"], "ans": 0, "exp": "عبد السلام وسليمان (1982) هما آخر من ورد في قائمة علماء اختبارات القياس (ص 90-91)."}, {"id": 115, "ch": 3, "type": "حفظي", "ref": "ص 91", "q": "كم عدد «المعوقات العامة» للتفكير الناقد المذكورة في ص 91؟", "opts": ["3 معوقات", "7 معوقات", "5 معوقات", "9 معوقات"], "ans": 1, "exp": "المعوقات العامة للتفكير الناقد (ص 91) هي 7 معوقات تبدأ بالتسرع في الفهم وتنتهي بالتفكير الروتيني الجامد."}, {"id": 116, "ch": 3, "type": "حفظي", "ref": "ص 92", "q": "ما المعوقات الثلاثة للتفكير الناقد عند «سليمان عبد الواحد» (ص 92)؟", "opts": ["التسرع، التحيز، الخرافة", "القلق، التوتر، الإهمال", "الدوجماطية، الجمود الفكري، المسايرة", "الأسرة، المدرسة، المجتمع"], "ans": 2, "exp": "حدد سليمان عبد الواحد (ص 92) ثلاثة معوقات هي: الدوجماطية، الجمود الفكري، والمسايرة."}, {"id": 117, "ch": 3, "type": "حفظي", "ref": "ص 92", "q": "ما المقصود بـ «الدوجماطية» وفق سليمان عبد الواحد (ص 92)؟", "opts": ["القدرة على بناء السيناريوهات", "انصياع الفرد لآراء المحيطين به دون وعي", "التفكير المنطقي المنظم", "النظام الاعتقادي المغلق الذي يتسم بالجمود ومعارضة الأفكار الجديدة وضيق الأفق والنظرة التسلطية"], "ans": 3, "exp": "الدوجماطية هي النظام الاعتقادي المغلق الذي يتسم بالجمود ومعارضة الأفكار الجديدة وضيق الأفق والنظرة التسلطية."}, {"id": 118, "ch": 3, "type": "حفظي", "ref": "ص 92", "q": "ما العلاقة بين «الجمود الفكري» وقدرة التفكير الناقد وفق سليمان عبد الواحد؟", "opts": ["كلما زاد الجمود الفكري زادت قدرة التفكير الناقد", "الجمود الفكري يعزز المرونة العقلية", "كلما زاد الجمود الفكري تلاشت قدرة التفكير الناقد", "لا علاقة بينهما"], "ans": 2, "exp": "الجمود الفكري يعني عدم المرونة ومقاومة التغيير والتشبث بالآراء، وكلما زاد تلاشت قدرة التفكير الناقد."}, {"id": 119, "ch": 3, "type": "حفظي", "ref": "ص 92", "q": "أي معوق عند سليمان عبد الواحد يُعرّف بأنه «انصياع الفرد لآراء المحيطين به والتأثر بهم دون وعي مما يعوق استقلالية التفكير»؟", "opts": ["الجمود الفكري", "التسرع", "المسايرة", "الدوجماطية"], "ans": 2, "exp": "المسايرة هي انصياع الفرد لآراء المحيطين به والتأثر بهم دون وعي، مما يعوق استقلالية التفكير."}, {"id": 120, "ch": 3, "type": "حفظي", "ref": "ص 94-95", "q": "كم عدد خطوات «تنمية التفكير الناقد» (ص 94-95)، وما الخطوة الأخيرة منها؟", "opts": ["5 خطوات، والأخيرة هي التقييم", "6 خطوات، والأخيرة هي بناء السيناريو", "7 خطوات، والأخيرة هي التجريب", "4 خطوات، والأخيرة هي التحقق"], "ans": 1, "exp": "خطوات تنمية التفكير الناقد 6 خطوات: 1. تحديد الهدف والمشكلة، 2. معرفة الافتراضات، 3. التفسير، 4. القياس والتقويم، 5. الاستنباط والاستنتاج، 6. بناء السيناريو."}, {"id": 121, "ch": 3, "type": "حفظي", "ref": "ص 94-95", "q": "في خطوات تنمية التفكير الناقد، ما الشرط المذكور في خطوة «معرفة الافتراضات»؟", "opts": ["أن تستند إلى العاطفة", "أن تكون كثيرة العدد فقط", "أن تكون غير قابلة للتفاوض", "أن تتسم بالمنطقية والعقلانية"], "ans": 3, "exp": "الخطوة الثانية (معرفة الافتراضات) يشترط فيها أن تتسم بالمنطقية والعقلانية."}, {"id": 122, "ch": 3, "type": "حفظي", "ref": "ص 94-95", "q": "ما الخطوة الخامسة في خطوات تنمية التفكير الناقد (ص 94-95)؟", "opts": ["التفسير", "القياس والتقويم", "الاستنباط والاستنتاج", "بناء السيناريو"], "ans": 2, "exp": "الخطوة الخامسة هي «الاستنباط والاستنتاج»: الوصول لنتائج وتعميمات تفيد بمشكلات مشابهة."}, {"id": 123, "ch": 3, "type": "حفظي", "ref": "ص 97", "q": "ما الصفتان الرئيسيتان اللتان يجب أن يتصف بهما المعلم لتهيئة بيئة محفزة للتفكير الناقد (ص 97)؟", "opts": ["متسلط وحازم", "محايد وصامت", "تلقيني وسريع", "ديمقراطي وواسع الأفق"], "ans": 3, "exp": "يجب أن يكون المعلم ديمقراطياً واسع الأفق لتهيئة البيئة المحفزة للتفكير الناقد."}, {"id": 124, "ch": 3, "type": "حفظي", "ref": "ص 97", "q": "ضمن أدوار المعلم الأربعة (ص 97)، ما الذي يشمله دور «البناء الفكري السليم»؟", "opts": ["تسجيل الملاحظات والتلخيص فقط", "تقديم المهارات خطوة بخطوة وعرض مناظرات حية", "تصنيف الأفكار، التسلسل المنطقي، التنبؤ، وتكوين الفرضيات", "إشراك الطلاب فعلياً في مناظرات"], "ans": 2, "exp": "دور «البناء الفكري السليم» يشمل: تصنيف الأفكار، التسلسل المنطقي، التنبؤ، وتكوين الفرضيات."}, {"id": 125, "ch": 3, "type": "حفظي", "ref": "ص 97", "q": "في أدوار المعلم لتنمية التفكير الناقد، يُقصد بـ «التوجيه المباشر»:", "opts": ["إجبار الطالب على حفظ إجابة واحدة", "ترك الطلاب دون أي إرشاد", "تقديم المهارات خطوة بخطوة وعرض مناظرات حية لمناقشتها", "تصنيف الأفكار وتكوين الفرضيات"], "ans": 2, "exp": "التوجيه المباشر يعني تقديم المهارات خطوة بخطوة، وعرض مناظرات حية لمناقشتها."}, {"id": 126, "ch": 3, "type": "سيناريو", "ref": "ص 82", "q": "سيناريو: سُئل «مازن» في مقابلة تلفزيونية عن تفاصيل أزمة اقتصادية معقدة لم يقرأ عنها مسبقاً، فأجاب بصراحة: «لا أمتلك معلومات كافية حول هذا الموضوع حالياً لأبدي رأياً فيه». أي صفة من صفات المفكر الناقد يجسدها؟", "opts": ["لا يجادل في أمر لا يعرفه ويعرف متى يحتاج معلومات أكثر", "المسايرة للاتجاهات الشائعة", "الدوجماطية", "التسرع في إصدار الأحكام"], "ans": 0, "exp": "من صفات المفكر الناقد (ص 82): لا يجادل في أمر لا يعرفه، ويعرف متى يحتاج معلومات أكثر."}, {"id": 127, "ch": 3, "type": "سيناريو", "ref": "ص 82", "q": "سيناريو: كان «علاء» مؤيداً بقوة لخطة عمل معينة، ولكن عندما عرضت زميلته بيانات وأدلة إحصائية دقيقة تثبت فشلها، اعترف بخطأ تقديره وتخلى عن موقفه السابق. أي صفة للمفكر الناقد يطبقها؟", "opts": ["التعصب لرأي معين", "البعد عن الموضوعية", "الجمود الفكري", "يتخذ أو يتخلى عن موقف عند توفر الأدلة"], "ans": 3, "exp": "الصفة العاشرة للمفكر الناقد (ص 82): يتخذ/يتخلى عن موقف عند توفر الأدلة."}, {"id": 128, "ch": 3, "type": "سيناريو", "ref": "ص 82", "q": "سيناريو: أثناء التحكيم في مسابقة شعرية، استطاعت «هدى» تقييم قصيدة صديقتها المقربة بنفس المعايير الدقيقة التي قيّمت بها قصائد الغرباء دون محاباة. أي صفة للمفكر الناقد تبرز هنا؟", "opts": ["التفكير الروتيني", "فصل التفكير العاطفي عن المنطقي والنقد الموضوعي", "الاعتماد على الهوى", "المسايرة"], "ans": 1, "exp": "المفكر الناقد يفصل التفكير العاطفي عن المنطقي ويمارس النقد الموضوعي بعيداً عن التحيز."}, {"id": 129, "ch": 3, "type": "سيناريو", "ref": "ص 82", "q": "سيناريو: قال باحث في تقريره: «تشير المؤشرات الأولية إلى أنه ربما تنخفض المبيعات، لكن لا يمكن الجزم بأنه لا بد أن تنخفض». أي صفة من صفات المفكر الناقد يظهرها؟", "opts": ["يفرق بين نتيجة (ربما) ونتيجة (لابد)", "يبقى على صلة بجوهر الموضوع فقط", "يعرف اختلاف انطباعات الناس فقط", "يتعامل مع التعقيد بتنظيم فقط"], "ans": 0, "exp": "الصفة الخامسة للمفكر الناقد (ص 82): يفرق بين نتيجة (ربما) ونتيجة (لابد)."}, {"id": 130, "ch": 3, "type": "سيناريو", "ref": "ص 92", "q": "سيناريو: «أبو خليل» يرفض سماع أي فكرة حديثة في العمل، ويتعامل بنظرة تسلطية وضيق أفق قائلاً: «معتقداتي وطريقتي القديمة هي الحق المطلق ولا نقاش فيها». أي معوق عند سليمان عبد الواحد يصف حالته؟", "opts": ["الدوجماطية", "البعد عن الملاحظة", "التسرع في الفهم", "المسايرة"], "ans": 0, "exp": "الدوجماطية هي النظام الاعتقادي المغلق الذي يتسم بالجمود ومعارضة الأفكار الجديدة وضيق الأفق والنظرة التسلطية."}, {"id": 131, "ch": 3, "type": "سيناريو", "ref": "ص 92", "q": "سيناريو: اشترى «وليد» منتجاً باهظ الثمن لمجرد أن جميع أصدقائه على وسائل التواصل الاجتماعي اشتروه ومدحوه، دون أن يفكر هل يحتاجه فعلاً أم لا. أي معوق عند سليمان عبد الواحد وقع فيه؟", "opts": ["فهم قواعد المنطق", "المسايرة", "الجمود الفكري", "الدوجماطية"], "ans": 1, "exp": "المسايرة هي انصياع الفرد لآراء المحيطين به والتأثر بهم دون وعي، مما يعوق استقلالية التفكير."}, {"id": 132, "ch": 3, "type": "سيناريو", "ref": "ص 91", "q": "سيناريو: قرأ «رامز» عنوان خبر مثير على الإنترنت فسارع بكتابة تعليق غاضب وإصدار حكم قاطع قبل أن يقرأ تفاصيل الخبر أو يتحقق من مصدره. أي معوقين من المعوقات الـ 7 العامة ارتكبهما؟", "opts": ["الاقتراب من التفكير الخرافي فقط", "المسايرة فقط", "التسرع في الفهم والاستيعاب والتسرع في إصدار الأحكام", "التفكير الروتيني فقط"], "ans": 2, "exp": "أول معوقين في قائمة المعوقات العامة (ص 91) هما: التسرع في فهم واستيعاب المواد المقروءة، والتسرع في إصدار الأحكام وإبداء الآراء."}, {"id": 133, "ch": 3, "type": "سيناريو", "ref": "ص 91", "q": "سيناريو: رسب طالب في امتحانه فعزا الأمر إلى «مرور قطة سوداء أمامه صباحاً» بدلاً من تحليل قلة دراسته. أي معوق من المعوقات الـ 7 العامة للتفكير الناقد يظهر هنا؟", "opts": ["التفكير الروتيني الجامد", "التسرع في القراءة", "مسايرة الاتجاهات الشائعة", "البعد عن التفكير المنطقي والاقتراب من الخرافي"], "ans": 3, "exp": "المعوق الخامس من المعوقات العامة (ص 91): البعد عن التفكير المنطقي والاقتراب من الخرافي."}, {"id": 134, "ch": 3, "type": "سيناريو", "ref": "ص 81", "q": "سيناريو: أثناء مراجعة عقد شراكة ضخم، انتبهت المحامية «رهف» لثغرة قانونية دقيقة في أحد البنود لم ينتبه لها أحد من الفريق. أي عامل من العوامل الكبرى للمفكر الناقد (ص 81) يتجلى لديها؟", "opts": ["العامل الوجداني", "الحساسية للمشكلات", "التوجيه المباشر", "بناء السيناريو"], "ans": 1, "exp": "الحساسية للمشكلات (ص 81) هي الانتباه للثغرات والأخطاء قبل أن يلاحظها الآخرون."}, {"id": 135, "ch": 3, "type": "سيناريو", "ref": "ص 82", "q": "سيناريو: لم يكتفِ المحقق «كامل» بالنظرة السطحية لموقع الحادث، بل غاص في أصغر التفاصيل وربطها ورتّب أفكاره بمنهجية ومنطقية عالية. أي خاصيتين من خصائص أوكسمن الأربع يمتلكهما؟", "opts": ["التوجيه المباشر والتطبيق العملي", "الملاحظة العميقة والقدرة على التنظيم", "المسايرة والجمود الفكري", "الطلاقة والأصالة"], "ans": 1, "exp": "خصائص أوكسمن الأربع تشمل: القدرة على الملاحظة العميقة (الغوص في التفاصيل) والقدرة على التنظيم (ترتيب الأفكار بمنهجية)."}, {"id": 136, "ch": 3, "type": "سيناريو", "ref": "ص 85", "q": "سيناريو: قرأت «ندى» جملتين في مقال صحفي؛ الأولى تقول «البطالة انخفضت بنسبة 10%»، والثانية تقول «عدد العاطلين عن العمل تضاعف هذا العام»، فكشفت التناقض بينهما. أي مهارة من مهارات إينيس (Ennis) مارستها؟", "opts": ["الحكم على تطبيق العبارة لقاعدة أو قانون", "الحكم على العبارة من خلال الملاحظة", "استيعاب معنى العبارة فقط", "الحكم على درجة تعارض العبارات مع بعضها"], "ans": 3, "exp": "المهارة الثالثة عند إينيس (ص 85) هي: الحكم على درجة تعارض العبارات مع بعضها."}, {"id": 137, "ch": 3, "type": "سيناريو", "ref": "ص 85", "q": "سيناريو: قرأ أستاذ منطق حجة طلابية تبدأ بمقدمات عن الطقس ثم تقفز فجأة لنتيجة عن أسعار النفط، فبيّن أن النتيجة لا تنسجم منطقياً مع المقدمات. أي مهارة عند إينيس طبّقها؟", "opts": ["الحكم على مدى اتساق النتيجة مع المقدمات", "الحكم على غموض العبارة", "الحكم على درجة إحكام العبارة", "الحكم من خلال الملاحظة"], "ans": 0, "exp": "المهارة الرابعة عند إينيس هي: الحكم على مدى اتساق النتيجة مع المقدمات."}, {"id": 138, "ch": 3, "type": "سيناريو", "ref": "ص 81", "q": "سيناريو: قامت «مها» أولاً بتقييم المعلومات المتوفرة حول ثلاث جامعات (نظرياً)، ثم تحققت من التفاصيل واتخذت قراراً عملياً بالتسجيل في أفضلها أداءً. أي تعريف وأبعاد للتفكير الناقد يجسده موقفها؟", "opts": ["تعريف جيلفورد للابتكار", "نموذج والاس", "تعريف هاشم السامرائي ببعديه النظري والعملي", "تعريف منظمة الصحة العالمية"], "ans": 2, "exp": "البعد النظري عند السامرائي هو الحاجة لتقييم المعلومات، والبعد العملي هو الرغبة في اختيار الأداء (التحقق والوصول لقرار)."}, {"id": 139, "ch": 3, "type": "سيناريو", "ref": "ص 82", "q": "سيناريو: أثناء نقاش اجتماعي حاد، بدأ أحد المتحدثين بتغيير الموضوع والحديث عن أمور جانبية لتشتيت الانتباه، فأعاده «سالم» بهدوء إلى صلب القضية المطروحة. أي صفة للمفكر الناقد مارسها سالم؟", "opts": ["يبقى على صلة بجوهر الموضوع", "يعرف اختلاف انطباعات الناس", "يبحث عن البدائل فقط", "يستخدم مصادر موثوقة"], "ans": 0, "exp": "الصفة الخامسة عشرة للمفكر الناقد (ص 82): يبقى على صلة بجوهر الموضوع."}, {"id": 140, "ch": 3, "type": "سيناريو", "ref": "ص 82", "q": "سيناريو: كتبت «آية» بحثاً جامعياً واستشهدت فيه بدراسات محكّمة ومجلات علمية رصينة مع توثيق كل مصدر بدقة. أي صفة من صفات المفكر الناقد طبقتها؟", "opts": ["لا يجادل في أمر لا يعرفه", "يستخدم مصادر موثوقة ويشير إليها", "يتساءل عما يبدو غير معقول", "يفرق بين ربما ولابد"], "ans": 1, "exp": "الصفة الرابعة عشرة للمفكر الناقد (ص 82): يستخدم مصادر موثوقة ويشير إليها."}, {"id": 141, "ch": 3, "type": "سيناريو", "ref": "ص 94-95", "q": "سيناريو: في مشروع لحل مشكلة التسرب المدرسي، وصل الفريق إلى المرحلة الأخيرة فوضعوا تصورات مستقبلية بديلة لتقويم الحل المقترح عبر محكات ومعايير دقيقة. ما اسم هذه الخطوة في تنمية التفكير الناقد؟", "opts": ["معرفة الافتراضات", "بناء السيناريو", "التفسير", "تحديد الهدف والمشكلة"], "ans": 1, "exp": "الخطوة السادسة (بناء السيناريو) تعني وضع تصورات لتقويم الحل عبر البدائل والمحكات."}, {"id": 142, "ch": 3, "type": "سيناريو", "ref": "ص 94-95", "q": "سيناريو: بعد نجاح حل مشكلة الازدحام في فرع الشركة الأول، استخلص المدير تعميمات ونتائج قابلة للتطبيق في فروع الشركة الأخرى التي تواجه مشكلات مشابهة. أي خطوة من خطوات تنمية التفكير الناقد هذه؟", "opts": ["تحديد الهدف", "الاستنباط والاستنتاج", "التفسير", "معرفة الافتراضات"], "ans": 1, "exp": "خطوة «الاستنباط والاستنتاج» (ص 94-95) تعني الوصول لنتائج وتعميمات تفيد بمشكلات مشابهة."}, {"id": 143, "ch": 3, "type": "سيناريو", "ref": "ص 97", "q": "سيناريو: قسّم الأستاذ «زياد» طلابه إلى فريقين وأشركهم فعلياً في مناظرة صفية حول «التعليم عن بُعد مقابل التعليم الوجاهي» ليدافع كل فريق بحجج منطقية. أي دور من أدوار المعلم (ص 97) يطبقه؟", "opts": ["القمع التسلطي", "التطبيق العملي", "التفكير الروتيني", "البناء الفكري السليم فقط"], "ans": 1, "exp": "دور «التطبيق العملي» (ص 97) يعني إشراك الطلاب فعلياً في مناظرات بمواقف تتطلب تفكيراً ناقداً."}, {"id": 144, "ch": 3, "type": "سيناريو", "ref": "ص 97", "q": "سيناريو: خصصت المعلمة «ريم» حصة أسبوعية لتدريب طالباتها على المقارنة بين نصين، وتسجيل الملاحظات الدقيقة، والتلخيص، وممارسة النقد الموضوعي. أي دور من أدوار المعلم الأربعة هذا؟", "opts": ["التطبيق العملي", "التوجيه المباشر", "البناء الفكري السليم", "تنمية مهارات محددة"], "ans": 3, "exp": "دور «تنمية مهارات محددة» يشمل تدريب الطلاب على المقارنة، تسجيل الملاحظات، التلخيص، والنقد الموضوعي."}, {"id": 145, "ch": 3, "type": "سيناريو", "ref": "ص 89", "q": "سيناريو: عندما سمع «أنس» إعلاناً يقول «هذا الكريم سيجعلك تبدو أصغر بعشر سنوات»، تساءل عن المسلمات غير المعلنة وراء هذا الادعاء ثم فحص قوة الأدلة والحجج المقدمة. أي مهارتين من «أوجه الاتفاق بين الباحثين» مارس؟", "opts": ["الإشراق والتحقق", "التقديم والإنماء", "معرفة الافتراضات والمسلمات وتقويم الحجج", "الطلاقة والمرونة"], "ans": 2, "exp": "من المهارات الخمس المتفق عليها بين الباحثين (ص 89): معرفة الافتراضات والمسلمات، وتقويم الحجج."}, {"id": 146, "ch": 3, "type": "سيناريو", "ref": "ص 81", "q": "سيناريو: يحلل ناقد أدبي نصاً شعرياً ويستخرج المعاني الضمنية الخفية خلف الكلمات بدقة متناهية. أي عامل من العوامل الكبرى للمفكر الناقد (ص 81) يظهر هنا؟", "opts": ["العامل الوجداني", "فهم قواعد المنطق", "الحساسية للمشكلات", "القدرة على التفسير"], "ans": 3, "exp": "القدرة على التفسير (ص 81) تعني تحليل المواقف واستخراج المعاني الضمنية بدقة."}, {"id": 147, "ch": 3, "type": "سيناريو", "ref": "ص 92", "q": "سيناريو: موظف يصر منذ 20 عاماً على استخدام نفس الأسلوب الورقي القديم في الأرشفة ويرفض أي تحديث أو تغيير رغم بطئه الشديد، مما أفقد تفكيره أي قدرة على النقد والتطوير. ما المعوق الموصوف عند سليمان عبد الواحد؟", "opts": ["الحساسية للمشكلات", "الجمود الفكري", "المسايرة", "التسرع في القراءة"], "ans": 1, "exp": "الجمود الفكري يعني عدم المرونة ومقاومة التغيير والتشبث بالآراء، وكلما زاد تلاشت قدرة التفكير الناقد."}, {"id": 148, "ch": 3, "type": "سيناريو", "ref": "ص 82", "q": "سيناريو: شاهد خمسة أشخاص نفس الحادث المروري، فقدم كل منهم رواية مختلفة قليلاً حسب زاوية رؤيته؛ تفهّم القاضي ذلك دون أن يتهمهم بالكذب. أي صفة للمفكر الناقد جسدها القاضي؟", "opts": ["يستخدم مصادر موثوقة", "يعرف اختلاف انطباعات الناس", "يبحث عن البدائل", "لا يجادل في أمر لا يعرفه"], "ans": 1, "exp": "الصفة السادسة للمفكر الناقد (ص 82): يعرف اختلاف انطباعات الناس."}, {"id": 149, "ch": 3, "type": "سيناريو", "ref": "ص 85", "q": "سيناريو: في مختبر الكيمياء، قرأ طالب عبارة تزعم أن «المادة (س) تذوب في الماء البارد»، فقام بإجراء تجربة ومشاهدة فعلية للتحقق من صحة العبارة. أي مهارة من مهارات إينيس (Ennis) طبّق؟", "opts": ["الحكم على تعارض العبارات", "استيعاب معنى العبارة", "الحكم على العبارة من خلال الملاحظة", "الحكم على درجة غموض العبارة"], "ans": 2, "exp": "المهارة الثامنة عند إينيس (ص 85) هي: الحكم على العبارة من خلال الملاحظة."}, {"id": 150, "ch": 3, "type": "سيناريو", "ref": "ص 81", "q": "سيناريو: يمتلك «د. فارس» حصيلة واسعة من المعلومات في الطب والإحصاء، ويستخدمها مع قواعد الاستدلال السليم لتجنب المغالطات عند نقد الدراسات الطبية. أي عاملين من العوامل الكبرى (ص 81) يجمعهما؟", "opts": ["المسايرة والدوجماطية", "التسرع والتحيز", "العامل المعرفي وفهم قواعد المنطق", "الجانب الحركي والبدني"], "ans": 2, "exp": "العامل المعرفي هو امتلاك حصيلة واسعة من المعلومات والمفاهيم، وفهم قواعد المنطق هو الاستدلال الصحيح وتجنب المغالطات."}];
+
+    const CHAPTER_NAMES = {
+      1: 'الفصل الأول: المهارات الحياتية',
+      2: 'الفصل الثاني: التفكير الابتكاري',
+      3: 'الفصل الثالث: التفكير الناقد'
+    };
+
+    const LETTERS = ['أ', 'ب', 'ج', 'د'];
+    const STORAGE_KEY = 'life_skills_150_state_v1';
+
+    let state = {
+      answers: {},       // { [questionId]: selectedOptionIndex }
+      chapter: 'all',    // 'all' | '1' | '2' | '3'
+      type: 'all',       // 'all' | 'حفظي' | 'سيناريو' | 'wrong' | 'unanswered'
+      shuffledOrder: QUESTIONS.map(q => q.id),
+      isShuffled: false,
+      currentIndex: 0,   // index inside filtered list
+      soundOn: true,
+      streak: 0,
+      view: 'quiz'       // 'quiz' | 'results'
+    };
+
+    // Safe localStorage load
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const saved = JSON.parse(raw);
+          if (saved && typeof saved.answers === 'object') {
+            state.answers = saved.answers || {};
+            state.streak = saved.streak || 0;
+            state.soundOn = saved.soundOn !== undefined ? saved.soundOn : true;
+          }
+        }
+      } catch (e) {}
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({
+          answers: state.answers,
+          streak: state.streak,
+          soundOn: state.soundOn
+        }));
+      } catch (e) {}
+    }
+
+    // Web Audio API sound synthesizer (no external files)
+    let audioCtx = null;
+    function playSound(isCorrect) {
+      if (!state.soundOn) return;
+      try {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContextClass) return;
+        if (!audioCtx) audioCtx = new AudioContextClass();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+
+        const now = audioCtx.currentTime;
+        if (isCorrect) {
+          // Joyful ascending chime
+          [523.25, 659.25, 783.99].forEach((freq, i) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(freq, now + i * 0.08);
+            gain.gain.setValueAtTime(0.14, now + i * 0.08);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.25);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now + i * 0.08);
+            osc.stop(now + i * 0.08 + 0.26);
+          });
+        } else {
+          // Angry buzzer
+          [210, 165].forEach((freq, i) => {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(freq, now + i * 0.12);
+            gain.gain.setValueAtTime(0.11, now + i * 0.12);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.12 + 0.22);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start(now + i * 0.12);
+            osc.stop(now + i * 0.12 + 0.23);
+          });
+        }
+      } catch (e) {}
+    }
+
+    // Floating hearts or angry particles effect
+    let burstTimer = null;
+    function triggerReactionEffect(isCorrect) {
+      const overlay = document.getElementById('burstOverlay');
+      const emojiEl = document.getElementById('burstEmoji');
+      if (burstTimer) clearTimeout(burstTimer);
+
+      emojiEl.textContent = isCorrect ? '❤️' : '😠';
+      emojiEl.className = 'text-8xl sm:text-9xl drop-shadow-2xl select-none ' +
+        (isCorrect ? 'anim-heart-pop' : 'anim-angry-shake');
+      overlay.classList.remove('hidden');
+
+      burstTimer = setTimeout(() => {
+        overlay.classList.add('hidden');
+      }, 750);
+
+      // Spawn floating emoji particles
+      const symbols = isCorrect ? ['❤️', '💖', '💕', '❤️'] : ['😠', '😡', '💢', '😠'];
+      for (let i = 0; i < 8; i++) {
+        const p = document.createElement('div');
+        p.className = 'floating-particle';
+        p.textContent = symbols[i % symbols.length];
+        p.style.left = (15 + Math.random() * 70) + 'vw';
+        p.style.top = (45 + Math.random() * 25) + 'vh';
+        p.style.animationDelay = (Math.random() * 0.18) + 's';
+        document.body.appendChild(p);
+        setTimeout(() => p.remove(), 1400);
+      }
+    }
+
+    const qById = {};
+    QUESTIONS.forEach(q => { qById[q.id] = q; });
+
+    function getFilteredQuestions() {
+      const ordered = state.shuffledOrder.map(id => qById[id]);
+      return ordered.filter(q => {
+        if (state.chapter !== 'all' && String(q.ch) !== String(state.chapter)) return false;
+        const userAns = state.answers[q.id];
+        if (state.type === 'حفظي' && q.type !== 'حفظي') return false;
+        if (state.type === 'سيناريو' && q.type !== 'سيناريو') return false;
+        if (state.type === 'wrong' && (userAns === undefined || userAns === q.ans)) return false;
+        if (state.type === 'unanswered' && userAns !== undefined) return false;
+        return true;
+      });
+    }
+
+    function computeStats() {
+      let hearts = 0, angry = 0;
+      QUESTIONS.forEach(q => {
+        const a = state.answers[q.id];
+        if (a !== undefined) {
+          if (a === q.ans) hearts++;
+          else angry++;
+        }
+      });
+      return {
+        hearts,
+        angry,
+        answered: hearts + angry,
+        total: QUESTIONS.length
+      };
+    }
+
+    function updateHeaderStats() {
+      const s = computeStats();
+      document.getElementById('statHearts').textContent = s.hearts;
+      document.getElementById('statAngry').textContent = s.angry;
+      document.getElementById('statStreak').textContent = state.streak;
+      document.getElementById('btnSound').textContent = state.soundOn ? '🔊' : '🔇';
+
+      const pct = s.total > 0 ? Math.round((s.answered / s.total) * 100) : 0;
+      document.getElementById('progressLabel').textContent = `تمت الإجابة على ${s.answered} من ${s.total} سؤال`;
+      document.getElementById('progressPct').textContent = `${pct}%`;
+      document.getElementById('progressBar').style.width = `${pct}%`;
+    }
+
+    function updateFilterStyles() {
+      document.querySelectorAll('.ch-tab').forEach(btn => {
+        const active = btn.dataset.ch === String(state.chapter);
+        btn.className = 'ch-tab shrink-0 px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold transition ' +
+          (active ? 'bg-indigo-600 text-white shadow-sm' : 'bg-slate-100 text-slate-700 hover:bg-indigo-50');
+      });
+
+      document.querySelectorAll('.type-pill').forEach(btn => {
+        const active = btn.dataset.type === state.type;
+        btn.className = 'type-pill px-2.5 py-1 rounded-lg text-xs font-bold transition ' +
+          (active ? 'bg-slate-800 text-white shadow-sm' : 'bg-slate-100 text-slate-700 hover:bg-slate-200');
+      });
+
+      const shBtn = document.getElementById('btnShuffle');
+      shBtn.textContent = state.isShuffled ? '🔀 الترتيب مخلوط' : '🔀 خلط الأسئلة';
+    }
+
+    function renderQuestionPage() {
+      updateHeaderStats();
+      updateFilterStyles();
+
+      const quizView = document.getElementById('quizView');
+      const resultsView = document.getElementById('resultsView');
+
+      if (state.view === 'results') {
+        quizView.classList.add('hidden');
+        resultsView.classList.remove('hidden');
+        renderResults();
+        return;
+      }
+
+      resultsView.classList.add('hidden');
+      quizView.classList.remove('hidden');
+
+      const list = getFilteredQuestions();
+      const emptyEl = document.getElementById('emptyState');
+      const cardEl = document.getElementById('questionCard');
+
+      if (list.length === 0) {
+        emptyEl.classList.remove('hidden');
+        cardEl.classList.add('hidden');
+        return;
+      }
+
+      emptyEl.classList.add('hidden');
+      cardEl.classList.remove('hidden');
+
+      if (state.currentIndex >= list.length) state.currentIndex = list.length - 1;
+      if (state.currentIndex < 0) state.currentIndex = 0;
+
+      const q = list[state.currentIndex];
+      const userAns = state.answers[q.id];
+      const isAnswered = userAns !== undefined;
+
+      // Badges
+      document.getElementById('qPageBadge').textContent = `صفحة ${state.currentIndex + 1} / ${list.length}`;
+      document.getElementById('qChapterBadge').textContent = CHAPTER_NAMES[q.ch];
+
+      const typeBadge = document.getElementById('qTypeBadge');
+      if (q.type === 'سيناريو') {
+        typeBadge.textContent = '🎭 سؤال سيناريو';
+        typeBadge.className = 'px-2.5 py-1 rounded-full bg-purple-100 text-purple-800 text-xs font-bold';
+      } else {
+        typeBadge.textContent = '🧠 سؤال حفظي';
+        typeBadge.className = 'px-2.5 py-1 rounded-full bg-sky-100 text-sky-800 text-xs font-bold';
+      }
+
+      document.getElementById('qRefBadge').textContent = `📖 ${q.ref} • رقم #${q.id}`;
+      document.getElementById('qText').textContent = q.q;
+
+      // Options
+      const optsContainer = document.getElementById('optionsContainer');
+      optsContainer.innerHTML = '';
+
+      q.opts.forEach((optText, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.disabled = isAnswered;
+
+        let cls = 'opt-btn w-full text-right p-3.5 sm:p-4 rounded-2xl border-2 flex items-center justify-between gap-3 font-semibold text-sm sm:text-base ';
+        let rightIcon = '';
+
+        if (!isAnswered) {
+          cls += 'bg-white border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/40 text-slate-800 cursor-pointer';
+        } else {
+          if (idx === q.ans && idx === userAns) {
+            cls += 'bg-emerald-50 border-emerald-500 text-emerald-900 shadow-sm';
+            rightIcon = '<span class="text-2xl shrink-0 anim-heart-pop">❤️</span>';
+          } else if (idx === userAns && idx !== q.ans) {
+            cls += 'bg-rose-50 border-rose-500 text-rose-900 shadow-sm anim-angry-shake';
+            rightIcon = '<span class="text-2xl shrink-0">😠</span>';
+          } else if (idx === q.ans) {
+            cls += 'bg-emerald-50/80 border-emerald-400 text-emerald-900';
+            rightIcon = '<span class="text-lg font-extrabold text-emerald-600 shrink-0">✓ الصحيحة</span>';
+          } else {
+            cls += 'bg-slate-50 border-slate-200 text-slate-400 opacity-75';
+          }
+        }
+
+        btn.className = cls;
+        btn.innerHTML = `
+          <div class="flex items-center gap-3 min-w-0">
+            <span class="w-8 h-8 rounded-xl shrink-0 flex items-center justify-center font-extrabold text-sm ${
+              isAnswered && idx === q.ans
+                ? 'bg-emerald-600 text-white'
+                : isAnswered && idx === userAns && idx !== q.ans
+                ? 'bg-rose-600 text-white'
+                : 'bg-indigo-100 text-indigo-700'
+            }">${LETTERS[idx]}</span>
+            <span class="leading-snug">${optText}</span>
+          </div>
+          ${rightIcon}
+        `;
+
+        if (!isAnswered) {
+          btn.addEventListener('click', () => handleAnswer(q, idx));
+        }
+        optsContainer.appendChild(btn);
+      });
+
+      // Feedback Box
+      const fbBox = document.getElementById('feedbackBox');
+      const fbEmoji = document.getElementById('feedbackEmoji');
+      const fbTitle = document.getElementById('feedbackTitle');
+      const fbExp = document.getElementById('feedbackExp');
+
+      if (isAnswered) {
+        const correct = userAns === q.ans;
+        fbBox.classList.remove('hidden');
+        if (correct) {
+          fbBox.className = 'mt-6 rounded-2xl p-4 sm:p-5 border-2 bg-emerald-50/90 border-emerald-300';
+          fbEmoji.textContent = '❤️';
+          fbEmoji.className = 'text-4xl sm:text-5xl shrink-0 select-none anim-heart-pop';
+          fbTitle.textContent = 'إجابة صحيحة! ❤️ أحسنت!';
+          fbTitle.className = 'text-base sm:text-lg font-extrabold mb-1 text-emerald-800';
+        } else {
+          fbBox.className = 'mt-6 rounded-2xl p-4 sm:p-5 border-2 bg-rose-50/90 border-rose-300';
+          fbEmoji.textContent = '😠';
+          fbEmoji.className = 'text-4xl sm:text-5xl shrink-0 select-none anim-angry-shake';
+          fbTitle.textContent = 'إجابة خاطئة! 😠 ركّز أكثر في السؤال القادم';
+          fbTitle.className = 'text-base sm:text-lg font-extrabold mb-1 text-rose-800';
+        }
+        fbExp.textContent = `التوضيح من الكتاب (${q.ref}): ${q.exp}`;
+      } else {
+        fbBox.classList.add('hidden');
+      }
+
+      // Navigation Controls
+      document.getElementById('btnPrev').disabled = state.currentIndex <= 0;
+      const nextBtn = document.getElementById('btnNext');
+      if (state.currentIndex >= list.length - 1) {
+        nextBtn.innerHTML = '<span>عرض النتيجة</span><span>🏆</span>';
+      } else {
+        nextBtn.innerHTML = '<span>التالي</span><span>⬅</span>';
+      }
+
+      const jumpIn = document.getElementById('jumpInput');
+      jumpIn.max = list.length;
+      jumpIn.value = state.currentIndex + 1;
+      document.getElementById('jumpTotal').textContent = `/ ${list.length}`;
+    }
+
+    function handleAnswer(q, selectedIdx) {
+      if (state.answers[q.id] !== undefined) return;
+      state.answers[q.id] = selectedIdx;
+      const isCorrect = selectedIdx === q.ans;
+      if (isCorrect) {
+        state.streak += 1;
+      } else {
+        state.streak = 0;
+      }
+      saveState();
+      playSound(isCorrect);
+      triggerReactionEffect(isCorrect);
+      renderQuestionPage();
+    }
+
+    function renderResults() {
+      const s = computeStats();
+      const acc = s.answered > 0 ? Math.round((s.hearts / s.answered) * 100) : 0;
+
+      document.getElementById('resHearts').textContent = s.hearts;
+      document.getElementById('resAngry').textContent = s.angry;
+      document.getElementById('resUnanswered').textContent = s.total - s.answered;
+      document.getElementById('resPercent').textContent = `${acc}%`;
+
+      const hero = document.getElementById('resHeroEmoji');
+      const sub = document.getElementById('resSubtitle');
+      if (s.answered === 0) {
+        hero.textContent = '📖';
+        sub.textContent = 'لم تجب على أي سؤال بعد! ابدأ الآن واجمع القلوب ❤️';
+      } else if (acc >= 90) {
+        hero.textContent = '👑❤️';
+        sub.textContent = 'أداء أسطوري وممتاز! أنت جاهز للامتحان بامتياز.';
+      } else if (acc >= 75) {
+        hero.textContent = '🌟❤️';
+        sub.textContent = 'أداء جيد جداً! راجع أخطاءك القليلة لتصل للعلامة الكاملة.';
+      } else if (acc >= 50) {
+        hero.textContent = '💪';
+        sub.textContent = 'أداء جيد، لكن يُنصح بمراجعة الأسئلة التي حصلت فيها على وجه غاضب 😠.';
+      } else {
+        hero.textContent = '😠📚';
+        sub.textContent = 'تحتاج إلى مراجعة المادة بتركيز أكبر ثم المحاولة مجدداً!';
+      }
+
+      // Chapter breakdown
+      const chBox = document.getElementById('resChapterBreakdown');
+      chBox.innerHTML = '';
+      [1, 2, 3].forEach(ch => {
+        const qs = QUESTIONS.filter(q => q.ch === ch);
+        let c = 0, w = 0;
+        qs.forEach(q => {
+          const a = state.answers[q.id];
+          if (a !== undefined) { if (a === q.ans) c++; else w++; }
+        });
+        const pct = Math.round((c / qs.length) * 100);
+        chBox.innerHTML += `
+          <div>
+            <div class="flex justify-between font-bold mb-1">
+              <span class="text-slate-700">${CHAPTER_NAMES[ch]}</span>
+              <span class="text-xs">❤️ ${c} • 😠 ${w} / ${qs.length}</span>
+            </div>
+            <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+              <div class="h-full bg-indigo-600 rounded-full" style="width:${pct}%"></div>
+            </div>
+          </div>
+        `;
+      });
+
+      // Type breakdown
+      const tBox = document.getElementById('resTypeBreakdown');
+      tBox.innerHTML = '';
+      ['حفظي', 'سيناريو'].forEach(tp => {
+        const qs = QUESTIONS.filter(q => q.type === tp);
+        let c = 0, w = 0;
+        qs.forEach(q => {
+          const a = state.answers[q.id];
+          if (a !== undefined) { if (a === q.ans) c++; else w++; }
+        });
+        const pct = Math.round((c / qs.length) * 100);
+        tBox.innerHTML += `
+          <div>
+            <div class="flex justify-between font-bold mb-1">
+              <span class="text-slate-700">${tp === 'حفظي' ? '🧠 أسئلة حفظية' : '🎭 أسئلة سيناريو'}</span>
+              <span class="text-xs">❤️ ${c} • 😠 ${w} / ${qs.length}</span>
+            </div>
+            <div class="w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+              <div class="h-full bg-purple-600 rounded-full" style="width:${pct}%"></div>
+            </div>
+          </div>
+        `;
+      });
+    }
+
+    function openMapModal() {
+      const list = getFilteredQuestions();
+      const grid = document.getElementById('mapGrid');
+      grid.innerHTML = '';
+      list.forEach((q, idx) => {
+        const a = state.answers[q.id];
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        let cls = 'h-11 rounded-xl font-extrabold text-xs sm:text-sm flex flex-col items-center justify-center border transition ';
+        let tag = '';
+        if (a === undefined) {
+          cls += 'bg-white border-slate-200 text-slate-700 hover:bg-indigo-50';
+        } else if (a === q.ans) {
+          cls += 'bg-emerald-500 border-emerald-600 text-white';
+          tag = '❤️';
+        } else {
+          cls += 'bg-rose-500 border-rose-600 text-white';
+          tag = '😠';
+        }
+        if (idx === state.currentIndex) {
+          cls += ' ring-2 ring-indigo-600 ring-offset-1';
+        }
+        btn.className = cls;
+        btn.innerHTML = `<span>${idx + 1}</span>${tag ? `<span class="text-[10px] leading-none">${tag}</span>` : ''}`;
+        btn.addEventListener('click', () => {
+          state.view = 'quiz';
+          state.currentIndex = idx;
+          document.getElementById('mapModal').classList.add('hidden');
+          renderQuestionPage();
+        });
+        grid.appendChild(btn);
+      });
+      document.getElementById('mapModal').classList.remove('hidden');
+    }
+
+    // Event Listeners
+    document.querySelectorAll('.ch-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.chapter = btn.dataset.ch;
+        state.currentIndex = 0;
+        state.view = 'quiz';
+        renderQuestionPage();
+      });
+    });
+
+    document.querySelectorAll('.type-pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.type = btn.dataset.type;
+        state.currentIndex = 0;
+        state.view = 'quiz';
+        renderQuestionPage();
+      });
+    });
+
+    document.getElementById('btnClearFilters').addEventListener('click', () => {
+      state.chapter = 'all';
+      state.type = 'all';
+      state.currentIndex = 0;
+      renderQuestionPage();
+    });
+
+    document.getElementById('btnPrev').addEventListener('click', () => {
+      if (state.currentIndex > 0) {
+        state.currentIndex--;
+        renderQuestionPage();
+      }
+    });
+
+    document.getElementById('btnNext').addEventListener('click', () => {
+      const list = getFilteredQuestions();
+      if (state.currentIndex < list.length - 1) {
+        state.currentIndex++;
+        renderQuestionPage();
+      } else {
+        state.view = 'results';
+        renderQuestionPage();
+      }
+    });
+
+    document.getElementById('jumpInput').addEventListener('change', (e) => {
+      const list = getFilteredQuestions();
+      let val = parseInt(e.target.value, 10);
+      if (isNaN(val)) return;
+      if (val < 1) val = 1;
+      if (val > list.length) val = list.length;
+      state.currentIndex = val - 1;
+      renderQuestionPage();
+    });
+
+    document.getElementById('btnShuffle').addEventListener('click', () => {
+      if (!state.isShuffled) {
+        const arr = QUESTIONS.map(q => q.id);
+        for (let i = arr.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [arr[i], arr[j]] = [arr[j], arr[i]];
+        }
+        state.shuffledOrder = arr;
+        state.isShuffled = true;
+      } else {
+        state.shuffledOrder = QUESTIONS.map(q => q.id);
+        state.isShuffled = false;
+      }
+      state.currentIndex = 0;
+      state.view = 'quiz';
+      renderQuestionPage();
+    });
+
+    document.getElementById('btnSound').addEventListener('click', () => {
+      state.soundOn = !state.soundOn;
+      saveState();
+      updateHeaderStats();
+    });
+
+    document.getElementById('btnMap').addEventListener('click', openMapModal);
+    document.getElementById('btnCloseMap').addEventListener('click', () => {
+      document.getElementById('mapModal').classList.add('hidden');
+    });
+    document.getElementById('mapModal').addEventListener('click', (e) => {
+      if (e.target.id === 'mapModal') document.getElementById('mapModal').classList.add('hidden');
+    });
+
+    document.getElementById('btnResults').addEventListener('click', () => {
+      state.view = state.view === 'results' ? 'quiz' : 'results';
+      renderQuestionPage();
+    });
+
+    document.getElementById('btnBackToQuiz').addEventListener('click', () => {
+      state.view = 'quiz';
+      renderQuestionPage();
+    });
+
+    document.getElementById('btnReviewWrong').addEventListener('click', () => {
+      state.chapter = 'all';
+      state.type = 'wrong';
+      state.currentIndex = 0;
+      state.view = 'quiz';
+      renderQuestionPage();
+    });
+
+    function openResetModal() {
+      document.getElementById('resetModal').classList.remove('hidden');
+    }
+    document.getElementById('btnReset').addEventListener('click', openResetModal);
+    document.getElementById('btnResetFromResults').addEventListener('click', openResetModal);
+    document.getElementById('btnCancelReset').addEventListener('click', () => {
+      document.getElementById('resetModal').classList.add('hidden');
+    });
+    document.getElementById('btnConfirmReset').addEventListener('click', () => {
+      state.answers = {};
+      state.streak = 0;
+      state.currentIndex = 0;
+      state.chapter = 'all';
+      state.type = 'all';
+      state.view = 'quiz';
+      saveState();
+      document.getElementById('resetModal').classList.add('hidden');
+      renderQuestionPage();
+    });
+
+    // Keyboard shortcuts
+    document.addEventListener('keydown', (e) => {
+      if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
+      if (!document.getElementById('mapModal').classList.contains('hidden')) {
+        if (e.key === 'Escape') document.getElementById('mapModal').classList.add('hidden');
+        return;
+      }
+      if (state.view !== 'quiz') return;
+
+      const list = getFilteredQuestions();
+      if (list.length === 0) return;
+      const q = list[state.currentIndex];
+
+      if (e.key === 'ArrowLeft') {
+        if (state.currentIndex < list.length - 1) {
+          state.currentIndex++;
+          renderQuestionPage();
+        }
+      } else if (e.key === 'ArrowRight') {
+        if (state.currentIndex > 0) {
+          state.currentIndex--;
+          renderQuestionPage();
+        }
+      } else if (['1', '2', '3', '4'].includes(e.key)) {
+        const idx = parseInt(e.key, 10) - 1;
+        if (state.answers[q.id] === undefined) {
+          handleAnswer(q, idx);
+        }
+      }
+    });
+
+    // Init
+    loadState();
+    renderQuestionPage();
+  </script>
+</body>
+</html>
